@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "react",
+  "title": "共用 React 标准",
+  "repository": {
+    "url": "https://github.com/BFTools3666/bifang-skills-for-react",
+    "branch": "main"
+  },
+  "capabilities": [
+    {
+      "id": "react.foundation",
+      "title": "React 组件、状态与验证",
+      "phase": "prepare",
+      "skill": ".agents/skills/bifang-react-foundation/SKILL.md",
+      "requires": [
+        "ui.foundation"
+      ]
+    },
+    {
+      "id": "react.http-service",
+      "title": "真实 HTTP 服务接线",
+      "phase": "implement",
+      "skill": ".agents/skills/web-connect-http-service/SKILL.md",
+      "requires": [
+        "react.api-contract"
+      ]
+    },
+    {
+      "id": "react.api-contract",
+      "title": "REST / GraphQL 契约核对",
+      "phase": "prepare",
+      "skill": ".agents/skills/web-review-api-contract/SKILL.md",
+      "requires": [
+        "react.foundation"
+      ]
+    },
+    {
+      "id": "react.api-documentation",
+      "title": "导出 API 与业务文档",
+      "phase": "deliver",
+      "skill": ".agents/skills/web-document-api/SKILL.md",
+      "requires": [
+        "react.api-contract"
+      ]
+    },
+    {
+      "id": "react.i18n",
+      "title": "提取 React 国际化文案",
+      "phase": "implement",
+      "skill": ".agents/skills/web-extract-i18n-strings/SKILL.md",
+      "requires": [
+        "react.foundation"
+      ]
+    },
+    {
+      "id": "react.auth-session",
+      "title": "前端身份会话",
+      "phase": "implement",
+      "skill": ".agents/skills/web-implement-auth-session/SKILL.md",
+      "requires": [
+        "react.browser-storage"
+      ]
+    },
+    {
+      "id": "react.access-control",
+      "title": "前端访问控制",
+      "phase": "implement",
+      "skill": ".agents/skills/web-implement-access-control/SKILL.md",
+      "requires": [
+        "react.api-contract"
+      ]
+    },
+    {
+      "id": "react.write-recovery",
+      "title": "前端写操作恢复",
+      "phase": "implement",
+      "skill": ".agents/skills/web-implement-write-recovery/SKILL.md",
+      "requires": [
+        "react.api-contract"
+      ]
+    },
+    {
+      "id": "react.event-stream",
+      "title": "前端事件流",
+      "phase": "implement",
+      "skill": ".agents/skills/web-implement-event-stream/SKILL.md",
+      "requires": [
+        "react.api-contract"
+      ]
+    },
+    {
+      "id": "react.browser-storage",
+      "title": "React 应用与浏览器存储",
+      "phase": "implement",
+      "skill": ".agents/skills/web-implement-browser-storage/SKILL.md",
+      "requires": [
+        "react.api-contract"
+      ]
+    }
+  ]
+}
