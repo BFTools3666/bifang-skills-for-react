@@ -12,7 +12,7 @@ description: 在已接入 React 的下游成员中，实施或修复写操作的
 - 仅已初始化下游的真实写流程、重复提交或恢复缺陷触发；源 Harness 只维护本 Skill。纯读取、普通表单显示不自动应用。
 - 复用当前领域操作、授权范围和契约；订单允许状态、价格快照、钱包资金及服务端审计仍归领域合同。本 Skill 不建立万能 mutation 框架。
 - 缺少服务端幂等、结果查询、版本或冲突契约时明确缺口，不编造 endpoint 或把禁用按钮当作幂等保证；实现授权不扩大为真实付费、生产或不可逆操作授权。
-- 按需读取 [共用数据访问规范](../web-review-api-contract/references/data-access.md) 中的 mutation、请求上下文与错误章节、日志脱敏规则及本次领域合同。由调用方传入已核对的事实与证据，完成后返回调用方，不反向启动编排。
+- 按需读取 [共用数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) 中的 mutation、请求上下文与错误章节、日志脱敏规则及本次领域合同。由调用方传入已核对的事实与证据，完成后返回调用方，不反向启动编排。
 
 ## 实施流程
 

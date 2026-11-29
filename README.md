@@ -2,9 +2,21 @@
 
 毕方 Harness 的共用 React 标准，适用于 Tauri 的 React 界面、React Web 与 Plasmo Extension 的 React UI。各端选择自己的运行入口、构建工具、依赖版本及宿主能力。
 
-- [React 工程基线](.agents/skills/bifang-react-foundation/SKILL.md) 统一组件、状态、交互与验证。
-- [依赖与能力登记](pack.json) 提供 i18n、HTTP、API 契约与文档、身份会话、访问控制、存储、写入恢复与事件流入口。随实际需求选择这些能力。
+视觉方向、跨平台交互原型和设计复核沿用 Harness 的设计师能力。[跨平台视觉与交互设计](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-ui-visual-design/SKILL.md)
 
-把本目录与 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 和使用它的端能力包放在同一个父目录，或由 `--packs-dir` 指向该父目录。选择 React 宿主时，Harness 自动加载 `react.foundation`。也可在 Harness 目录单独执行 `node scripts/harness.mjs load --select react.foundation`。现有 `react-web` 工程的共享能力 ID 可在 Harness 继续读取。
+- [React 工程基线](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/bifang-react-foundation/SKILL.md) 统一组件、状态、交互与验证。
+- [依赖与能力登记](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/pack.json) 提供 i18n、HTTP、API 契约与文档、身份会话、访问控制、存储、写入恢复与事件流入口。随实际需求选择这些能力。
 
 共享前端能力的源码来自 React Web 与 Plasmo Extension 能力包。随附原有中英文许可。
+
+## 在 Harness 中使用
+
+在 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 检出目录执行。
+
+```sh
+node scripts/harness.mjs packs sync
+node scripts/harness.mjs discover --pack react
+node scripts/harness.mjs load --select react.foundation
+```
+
+现有 `react-web` 工程的共享能力旧 ID 仍可用于 Harness 计划及搜索。

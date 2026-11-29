@@ -16,7 +16,7 @@ description: 在已接入 React 的下游成员中，按真实协议实施或修
 
 ## 按协议渐进读取
 
-先读 [共用数据访问规范](../web-review-api-contract/references/data-access.md) 的数据层与状态所有权、现有消费者和受影响契约，再查看命中的分支。
+先读 [共用数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) 的数据层与状态所有权、现有消费者和受影响契约，再查看命中的分支。
 
 | 本次能力                  | 所需章节与证据                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------ |

@@ -12,7 +12,7 @@ description: 在已接入 React 的下游成员中，按当前服务端权限契
 - 仅已初始化下游且本次涉及访问控制时应用；源 Harness 只维护本 Skill，不生成产品权限模型。Extension 的服务端业务权限与浏览器 permissions/host permissions 分开，不能相互替代。
 - 复用调用方确认的模式、功能选择、当前身份/作用域及权限码。身份认证与会话失效由既有认证拥有者负责，组织切换由组织拥有者负责，权限获取与刷新由权限拥有者负责；本 Skill 消费各自结果，不把组织或权限状态并入会话。会话实施缺口返回调用方按事件委托 `$web-implement-auth-session`；组织或权限来源缺口返回对应领域，不新建第二套会话。
 - 功能选择不授予权限；不发明公共权限码、不从角色名称或网络失败推断授权。仅有本地 UI 可见性需求时保持该含义，不能声称存在服务端鉴权。
-- 读取工程规则、当前宿主 UI/Router 规范和受影响权限契约。凭据与错误语义按需读 [共用数据访问规范](../web-review-api-contract/references/data-access.md) 的认证章节。复用调用方已确认的领域合同。
+- 读取工程规则、当前宿主 UI/Router 规范和受影响权限契约。凭据与错误语义按需读 [共用数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) 的认证章节。复用调用方已确认的领域合同。
 
 ## 实施流程
 
@@ -30,4 +30,4 @@ description: 在已接入 React 的下游成员中，按当前服务端权限契
 
 ## 实现参考
 
-[独立精确权限判定](assets/capability.ts.txt) 不要求组织；[账户协议参考](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md) 保留协议边界；实际菜单、深链接、返回目标与撤权正文按 [当前应用接线](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/application/wiring.md) 实施。按真实权限码适配，不默认授予示例能力。
+[独立精确权限判定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-implement-access-control/assets/capability.ts.txt) 不要求组织；[账户协议参考](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md) 保留协议边界；实际菜单、深链接、返回目标与撤权正文按 [当前应用接线](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/application/wiring.md) 实施。按真实权限码适配，不默认授予示例能力。

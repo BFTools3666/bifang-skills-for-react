@@ -11,7 +11,7 @@ description: 在已接入 React 的下游成员中，按已确认认证契约实
 
 - 仅已初始化下游涉及登录接受、冷恢复、身份校验、退出、当前 401、既有凭据轮换或迟到异步结果时应用。源 Harness 只维护本 Skill 和中性模板。
 - 复用已确认的身份操作、可信 API 契约、当前宿主/执行上下文、会话与 HTTP/Query 拥有者、持久化授权、受影响入口及有效验证。只补本次转换依赖的缺项，不重新选择模块或组织模式。
-- 领域不变量只读 [身份知识](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/knowledge/identity.md) 的命中章节；HTTP/凭据、401/403 和存储例外分别消费 [数据访问规范](../web-review-api-contract/references/data-access.md) 对应语义章节。参考模板不证明真实服务支持刷新、吊销或跨上下文共享。
+- 领域不变量只读 [身份知识](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/knowledge/identity.md) 的命中章节；HTTP/凭据、401/403 和存储例外分别消费 [数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) 对应语义章节。参考模板不证明真实服务支持刷新、吊销或跨上下文共享。
 
 ## 实施与归属
 
@@ -21,7 +21,7 @@ description: 在已接入 React 的下游成员中，按已确认认证契约实
 4. 退出立即阻止新私有操作、使旧结果失效，并清理当前拥有的凭据、continuation、私有 Query 与附属上下文，本地失效和恢复阻断不等待远端。再用捕获的旧凭据按服务合同尝试有界处置，完成后复核归属。保留语言/主题；远端失败仍完成本地退出，持久项删除失败阻止旧记录重新恢复。未公布签发只能窄处置，不能误伤后来身份。
 5. HTTP client 的 Header、Token revision 与 401 single-flight 继续由 client 负责；本 Skill 只接线和处理当前会话转换。凭据存取、校验和迁移委托 `$web-implement-browser-storage` 并传入既有授权及数据合同；权限判定由 `$web-implement-access-control` 消费已确认身份，领域允许状态不在此改写。
 6. 已选注册、找回、轮换或跨标签页分支才读取和适配对应知识；未确认的能力返回契约缺口，不默认新增 refresh、写重放或 LocalStorage。Extension 明确当前执行上下文和真实 owner，跨上下文共享只按已授权消息/宿主存储合同实施；宿主边界变化委托 `$web-review-extension-compatibility`。
-7. 通过已有订阅、HTTP adapter、私有缓存清理和安全导航回调接入真实消费者；UI 设计、能力选择及真实 endpoint 迁移留在各自入口。可按需适配 [独立会话协调器](assets/session.ts.txt) 与 [应用接线](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/application/wiring.md)，不并列保留旧 owner。
+7. 通过已有订阅、HTTP adapter、私有缓存清理和安全导航回调接入真实消费者；UI 设计、能力选择及真实 endpoint 迁移留在各自入口。可按需适配 [独立会话协调器](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-implement-auth-session/assets/session.ts.txt) 与 [应用接线](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/application/wiring.md)，不并列保留旧 owner。
 
 ## 验证与返回
 

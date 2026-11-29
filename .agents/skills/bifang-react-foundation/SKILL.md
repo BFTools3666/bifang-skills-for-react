@@ -1,9 +1,11 @@
 ---
 name: bifang-react-foundation
-description: 在使用 React 的毕方项目中统一组件和 Provider、状态所有权、类型化数据边界、交互、翻译与开发验证。
+description: Tauri、React Web 或 Plasmo 的 React 实现基线。用于实施和验证 JSX/TSX 组件、Provider、状态所有权、类型化数据、交互和翻译。
 ---
 
 # React 工程基线
+
+Harness 入口 `load --select react.foundation`。
 
 从实际 React 成员的 `package.json`、锁文件和应用入口确认 Provider、路由、数据和验证工具。从宿主能力读取启动、持久化、原生桥接、浏览器权限及版本范围。
 
@@ -23,4 +25,4 @@ description: 在使用 React 的毕方项目中统一组件和 Provider、状态
 - 在实际 React 成员用清单和锁文件指定的本地依赖、测试及类型检查脚本复核受影响行为，例如通过 Testing Library 验证用户可见结果。选择各端打包时按其入口检查实际构建。
 - 升级依赖时成对核对 React 与 React DOM、Mantine Core 与 Hooks、i18next 与 react-i18next。按宿主要求核对 TypeScript、构建工具、测试环境和 Node.js 的版本范围，再用项目声明的 pnpm 完成安装、类型检查、测试和构建。
 
-通用界面语义和数据网格见 `ui.foundation`。宿主专项列表和筛选状态恢复使用项目已选择的端能力。
+通用界面语义和数据网格见 `ui.foundation`。视觉方向和交互原型使用 Harness 设计师的 `ui.visual-design`。宿主专项列表和筛选状态恢复使用项目已选择的端能力。

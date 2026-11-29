@@ -9,6 +9,7 @@
   "capabilities": [
     {
       "id": "react.foundation",
+      "keywords": ["React UI", "React 基线", "组件设计", "TSX", "状态管理"],
       "title": "React 组件、状态与验证",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-react-foundation/SKILL.md",
@@ -27,6 +28,7 @@
     },
     {
       "id": "react.api-contract",
+      "keywords": ["API 契约", "OpenAPI", "GraphQL", "接口漂移"],
       "title": "REST / GraphQL 契约核对",
       "phase": "prepare",
       "skill": ".agents/skills/web-review-api-contract/SKILL.md",
@@ -45,6 +47,7 @@
     },
     {
       "id": "react.i18n",
+      "keywords": ["国际化", "i18next", "多语言", "文案提取"],
       "title": "提取 React 国际化文案",
       "phase": "implement",
       "skill": ".agents/skills/web-extract-i18n-strings/SKILL.md",
@@ -54,6 +57,7 @@
     },
     {
       "id": "react.auth-session",
+      "keywords": ["登录", "退出登录", "会话恢复", "认证失效"],
       "title": "前端身份会话",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-auth-session/SKILL.md",
@@ -81,6 +85,7 @@
     },
     {
       "id": "react.event-stream",
+      "keywords": ["SSE", "RxJS", "EventSource"],
       "title": "前端事件流",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-event-stream/SKILL.md",
@@ -90,6 +95,7 @@
     },
     {
       "id": "react.browser-storage",
+      "keywords": ["浏览器存储", "localStorage", "sessionStorage", "IndexedDB", "Cookie"],
       "title": "React 应用与浏览器存储",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-browser-storage/SKILL.md",

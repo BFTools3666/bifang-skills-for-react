@@ -16,9 +16,9 @@ description: 在已接入 React 的下游成员中，把已授权服务的类型
 
 由 Agent 从会话、现有实现和契约中恢复服务及环境、有效 BaseURL、endpoint 路径/方法、输入/响应/认证契约、现有域 API、调用方和允许修改范围。按工程规则“渐进式交互引导”逐项补问阻断缺项，每轮优先问一个与本次操作及最小依赖链相关的问题；有可靠默认方案时给出建议与理由。清单用于 Agent 自查，不要求用户一次提供全部环境或接口；非阻断项标待定并继续独立工作，不从地址猜接口、编造权限或虚构登录入口。
 
-读取成员 `docs/DATA_ACCESS.md`、现有环境文件和 [HTTP 数据访问细则](../web-review-api-contract/references/data-access.md) 的相关章节。依赖、进程和 adapter 根据实际消费者接线。
+读取成员 `docs/DATA_ACCESS.md`、现有环境文件和 [HTTP 数据访问细则](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) 的相关章节。依赖、进程和 adapter 根据实际消费者接线。
 
-按 [列表查询协议强约定](../web-review-api-contract/references/data-access.md#列表查询协议强约定) 核对列表查询/条件 GET 类读取必须 GraphQL、其余请求必须 RESTful 的双向分工及可信服务契约；协议不符合或契约缺失时返回阻断，迁移不超出当前实现授权。
+按 [列表查询协议强约定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md#列表查询协议强约定) 核对列表查询/条件 GET 类读取必须 GraphQL、其余请求必须 RESTful 的双向分工及可信服务契约；协议不符合或契约缺失时返回阻断，迁移不超出当前实现授权。
 
 沿当前项目范围、产品规格与业务契约确定模块、操作和作用域。Web、Extension 与 Tauri 各自遵守宿主边界。Tauri 的本地 IPC 继续由 Tauri 和 Rust Core 规范处理。
 

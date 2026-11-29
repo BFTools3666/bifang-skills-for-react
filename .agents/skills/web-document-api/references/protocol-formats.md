@@ -2,7 +2,7 @@
 
 整理 REST 或 GraphQL 接口时读取相应章节；判断依据与通用 HTTP 信息适用于当前采用的协议。
 
-协议选择消费 [列表查询协议强约定](../../web-review-api-contract/references/data-access.md#列表查询协议强约定)；本文件只规定报文呈现。核对真实 variables 与 SDL，缺失契约标为未确认，不推造服务能力。
+协议选择消费 [列表查询协议强约定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md#列表查询协议强约定)；本文件只规定报文呈现。核对真实 variables 与 SDL，缺失契约标为未确认，不推造服务能力。
 
 ## 判断依据与补全设计
 
