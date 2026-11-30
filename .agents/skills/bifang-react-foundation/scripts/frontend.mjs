@@ -1,8 +1,7 @@
 import { cpSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
-const modes = new Set(['none', 'create', 'existing']);
+const stages = ['dev', 'test', 'beta', 'release'];
 const semver = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 
 export function readJson(root, file) {
@@ -13,41 +12,11 @@ export function writeJson(root, file, value) {
   writeFileSync(path.join(root, file), JSON.stringify(value, null, 2) + '\n');
 }
 
-function serviceUrl(value, key, requireHttps) {
-  if (value === undefined || value === '') return '';
-  if (typeof value !== 'string' || /[\s\u0000-\u001f\u007f"'#?]/u.test(value)) {
-    throw new Error(key + ' 应为无凭据的 HTTP(S) 地址');
-  }
-  const url = URL.parse(value);
-  if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
-      (requireHttps && url.protocol === 'http:' && !loopback.has(url.hostname))) {
-    throw new Error(key + ' 应为无凭据的 HTTP(S) 地址，正式远端使用 HTTPS');
-  }
-  return url.href.replace(/\/+$/u, '');
-}
-
-export function validateFrontendOptions({ options = {}, plan, identity }) {
+/** 后端参数由 Harness 统一校验后以 backend 传入，这里只校验端侧自有参数。 */
+export function validateFrontendOptions({ options = {}, backend, identity }) {
   for (const key of Object.keys(options)) {
-    if (!['description', 'descriptionZh', 'primaryColor', 'serverMode', 'devBaseUrl', 'developmentBaseUrl',
-      'testBaseUrl', 'betaBaseUrl', 'releaseBaseUrl'].includes(key)) {
-      throw new Error('未知前端选项：' + key);
-    }
+    if (!['description', 'descriptionZh', 'primaryColor'].includes(key)) throw new Error('未知前端选项：' + key);
   }
-  const serverSelected = plan.steps.some(step => step.workspaceRole === 'backend' || step.id === 'go-server.adapter');
-  const serverMode = options.serverMode ?? (serverSelected ? 'create' : 'none');
-  if (!modes.has(serverMode)) throw new Error('serverMode 请选择 none、create 或 existing');
-  if (serverMode === 'create' && !serverSelected) throw new Error('serverMode=create 需要选择 go-server.adapter');
-  if (options.devBaseUrl !== undefined && options.developmentBaseUrl !== undefined &&
-      options.devBaseUrl !== options.developmentBaseUrl) throw new Error('devBaseUrl 与旧字段 developmentBaseUrl 冲突');
-  const baseUrls = {
-    dev: serviceUrl(options.devBaseUrl ?? options.developmentBaseUrl ??
-      (serverMode === 'create' ? 'http://127.0.0.1:8080' : ''), 'devBaseUrl', false),
-    test: serviceUrl(options.testBaseUrl, 'testBaseUrl', false),
-    beta: serviceUrl(options.betaBaseUrl, 'betaBaseUrl', true),
-    release: serviceUrl(options.releaseBaseUrl, 'releaseBaseUrl', true),
-  };
-  if (serverMode === 'none' && Object.values(baseUrls).some(Boolean)) throw new Error('serverMode=none 不能配置服务地址');
-  if (serverMode !== 'none' && !baseUrls.dev) throw new Error('服务接线需要 devBaseUrl');
   const description = options.description ?? identity.nameEn;
   const descriptionZh = options.descriptionZh ?? identity.nameZh;
   for (const value of [description, descriptionZh]) {
@@ -57,14 +26,12 @@ export function validateFrontendOptions({ options = {}, plan, identity }) {
   }
   const color = options.primaryColor ?? '#5B5BD6';
   if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/iu.test(color)) throw new Error('primaryColor 应为 #RRGGBB');
-  return { baseUrls, serverMode, description, descriptionZh, color };
+  return { serverMode: backend.serverMode, baseUrls: backend.baseUrls, description, descriptionZh, color };
 }
 
-export const validateBackendOptions = validateFrontendOptions;
-
 /** 把源模板的三个服务模式落到成员内，公开地址不写入 Harness 清单。 */
-export function initializeFrontend({ root, identity, plan, options }, host, prefix, assets) {
-  const { serverMode, baseUrls, description, descriptionZh, color } = validateFrontendOptions({ options, plan, identity });
+export function initializeFrontend({ root, identity, options, backend }, host, prefix, assets) {
+  const { serverMode, baseUrls, description, descriptionZh, color } = validateFrontendOptions({ options, backend, identity });
   const id = identity.projectId + '_' + host;
   const member = path.join(root, id);
   cpSync(path.join(assets, 'seed'), member, { recursive: true, errorOnExist: true, force: false });
@@ -126,4 +93,46 @@ export function manifestVersion(member, browser = false) {
     throw new Error('package.json.version 应为有效的三段版本号');
   }
   return version;
+}
+
+function envKey(prefix) {
+  return prefix + '_API_BASE_URL=';
+}
+
+/** 读取成员各阶段 .env 中的服务地址，校验由 Harness 统一完成。 */
+export function inspectFrontendBackend(root, host, prefix, markers) {
+  let member;
+  try {
+    member = locateMember(root, host, markers);
+  } catch {
+    return null;
+  }
+  const relative = path.relative(root, member).split(path.sep).join('/');
+  const baseUrls = {};
+  const sources = {};
+  for (const stage of stages) {
+    const file = path.join(member, '.env.' + stage);
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+    const line = readFileSync(file, 'utf8').split('\n').find(entry => entry.startsWith(envKey(prefix)));
+    const value = line?.slice(envKey(prefix).length).trim();
+    if (!value) continue;
+    baseUrls[stage] = value;
+    sources[stage] = (relative ? relative + '/' : '') + '.env.' + stage;
+  }
+  return { connected: Object.keys(baseUrls).length > 0, baseUrls, sources };
+}
+
+/** 按完整地址表改写各阶段 .env 的服务地址行。 */
+export function renderFrontendBackend(root, host, prefix, markers, baseUrls) {
+  const member = locateMember(root, host, markers);
+  const relative = path.relative(root, member).split(path.sep).join('/');
+  return stages.filter(stage => baseUrls[stage]).map(stage => {
+    const file = path.join(member, '.env.' + stage);
+    const before = lstatSync(file, { throwIfNoEntry: false })?.isFile() ? readFileSync(file, 'utf8') : '';
+    const lines = before ? before.replace(/\n$/u, '').split('\n') : [];
+    const index = lines.findIndex(entry => entry.startsWith(envKey(prefix)));
+    if (index === -1) lines.push(envKey(prefix) + baseUrls[stage]);
+    else lines[index] = envKey(prefix) + baseUrls[stage];
+    return { path: (relative ? relative + '/' : '') + '.env.' + stage, content: lines.join('\n') + '\n' };
+  });
 }
