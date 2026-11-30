@@ -14,7 +14,7 @@ description: 在已接入 React 的下游成员中，把已授权服务的类型
 
 ## 输入与事实源
 
-由 Agent 从会话、现有实现和契约中恢复服务及环境、有效 BaseURL、endpoint 路径/方法、输入/响应/认证契约、现有域 API、调用方和允许修改范围。按工程规则“渐进式交互引导”逐项补问阻断缺项，每轮优先问一个与本次操作及最小依赖链相关的问题；有可靠默认方案时给出建议与理由。清单用于 Agent 自查，不要求用户一次提供全部环境或接口；非阻断项标待定并继续独立工作，不从地址猜接口、编造权限或虚构登录入口。
+由 Agent 从会话、现有实现、Workspace 共享服务配置（`workspace.json` 的 `backend.baseUrls` 与已有端配置）和契约中恢复服务及环境、有效 BaseURL、endpoint 路径/方法、输入/响应/认证契约、现有域 API、调用方和允许修改范围。同一 Workspace 接入同一服务端时，已在任一阶段（`dev`/`test`/`beta`/`release`）配置过的地址默认直接沿用，不再重复询问，除非用户要求更换。按工程规则“渐进式交互引导”逐项补问阻断缺项，每轮优先问一个与本次操作及最小依赖链相关的问题；有可靠默认方案时给出建议与理由。清单用于 Agent 自查，不要求用户一次提供全部环境或接口；非阻断项标待定并继续独立工作，不从地址猜接口、编造权限或虚构登录入口。
 
 读取成员 `docs/DATA_ACCESS.md`、现有环境文件和 [HTTP 数据访问细则](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) 的相关章节。依赖、进程和 adapter 根据实际消费者接线。
 
