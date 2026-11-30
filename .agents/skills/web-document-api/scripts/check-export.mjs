@@ -1,31 +1,13 @@
+import { realpathSync } from "node:fs"
 import { lstat, readdir, readFile } from "node:fs/promises"
 import path from "node:path"
-import { pathToFileURL } from "node:url"
-
-/** 保存一个包内文档及其允许关联的目标。 */
-interface Document {
-  file: string
-  prose: string
-  links: { file: string; anchor: string; row: string }[]
-  anchors: Set<string>
-  operations: string[]
-}
-
-/** 保存围栏内协议示例，避免其中的 HTML 或 Markdown 被当成真实导航。 */
-interface CodeBlock {
-  language: string
-  body: string
-}
+import { fileURLToPath } from "node:url"
 
 /** 识别两种标准围栏及其长度，未闭合时失败而不是把示例当成正文。 */
-function splitMarkdown(
-  source: string,
-  file: string,
-  errors: string[]
-): { prose: string; blocks: CodeBlock[] } {
-  const prose: string[] = []
-  const blocks: CodeBlock[] = []
-  let fence: { marker: string; length: number; language: string; lines: string[] } | undefined
+function splitMarkdown(source, file, errors) {
+  const prose = []
+  const blocks = []
+  let fence
   for (const rawLine of source.split(/\r?\n/u)) {
     const line = rawLine
       .replace(/^(?: {0,3}>[ \t]?)+/u, "")
@@ -55,14 +37,14 @@ function splitMarkdown(
 /** file URL 协议名不区分大小写，任意写法都指向本地资源。 */
 const FILE_URL_PATTERN = /file:\/\//iu
 /** 远端 HTTP(S) 地址的路径属于协议值，不应被当作本地磁盘路径。 */
-function withoutRemoteUrls(source: string): string {
+function withoutRemoteUrls(source) {
   return source.replaceAll("\\/", "/").replace(/https?:\/\/[^\s"'<>`]+/giu, "")
 }
 
 /** 逐字符识别 GraphQL 注释，保留注释中的引号并排除字符串内的井号。 */
-function graphqlComments(source: string): string {
-  const comments: string[] = []
-  let quoted: "string" | "block" | undefined
+function graphqlComments(source) {
+  const comments = []
+  let quoted
   for (const line of source.split("\n")) {
     for (let index = 0; index < line.length; index += 1) {
       const character = line[index]
@@ -90,7 +72,7 @@ function graphqlComments(source: string): string {
 }
 
 /** 从合法 wire JSON 中收集值，只用于豁免字段表内同一个示例值。 */
-function collectExampleValues(value: unknown, examples: Set<string>): void {
+function collectExampleValues(value, examples) {
   const encoded = JSON.stringify(value)
   if (encoded !== undefined) examples.add(encoded)
   if (Array.isArray(value)) for (const item of value) collectExampleValues(item, examples)
@@ -100,7 +82,7 @@ function collectExampleValues(value: unknown, examples: Set<string>): void {
 }
 
 /** 读取本导出格式使用的简单表格单元；转义竖线不参与列拆分。 */
-function tableCells(row: string): string[] {
+function tableCells(row) {
   if (!row.trimStart().startsWith("|")) return []
   return row
     .trim()
@@ -110,7 +92,7 @@ function tableCells(row: string): string[] {
 }
 
 /** 只豁免已在 wire JSON 出现的字段表示例，其他单元仍检查源码泄漏。 */
-function inspectionProse(prose: string, examples: Set<string>): string {
+function inspectionProse(prose, examples) {
   return prose
     .split("\n")
     .map((row) => {
@@ -136,10 +118,10 @@ function inspectionProse(prose: string, examples: Set<string>): string {
 }
 
 /** 仅收集普通 Markdown，拒绝符号链接和未约定的交付资产。 */
-async function collect(root: string, relative = ""): Promise<string[]> {
+async function collect(root, relative = "") {
   const directory = path.join(root, relative)
   if ((await lstat(directory)).isSymbolicLink()) throw new Error("导出包不允许符号链接")
-  const files: string[] = []
+  const files = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const file = path.posix.join(relative, entry.name)
     if (entry.isSymbolicLink()) throw new Error(`导出包不允许符号链接：${file}`)
@@ -155,10 +137,10 @@ async function collect(root: string, relative = ""): Promise<string[]> {
 }
 
 /** 读取 Markdown 的显式锚点、普通内联文档关联与明显泄漏。 */
-function parseDocument(file: string, source: string, errors: string[]): Document {
+function parseDocument(file, source, errors) {
   if (!source.trim()) errors.push(`${file}：空文档`)
   const { prose, blocks } = splitMarkdown(source, file, errors)
-  const examples = new Set<string>()
+  const examples = new Set()
   for (const block of blocks) {
     if (block.language === "json") {
       try {
@@ -185,8 +167,8 @@ function parseDocument(file: string, source: string, errors: string[]): Document
     errors.push(`${file}：包含本地代码或路径`)
   const visibleProse = prose.replace(/<!--[\s\S]*?(?:-->|$)/gu, "")
   const navigation = visibleProse.replace(/(`+).*?\1/gu, "")
-  const anchors = new Set<string>()
-  const operations: string[] = []
+  const anchors = new Set()
+  const operations = []
   for (const match of navigation.matchAll(/<a\s+id="([a-z0-9]+(?:-[a-z0-9]+)*)"\s*><\/a>/gu)) {
     const id = match[1] ?? ""
     if (anchors.has(id)) errors.push(`${file}：重复锚点 ${id}`)
@@ -232,12 +214,12 @@ function parseDocument(file: string, source: string, errors: string[]): Document
     while (anchors.has(id)) id = `${base}-${++suffix}`
     anchors.add(id)
   }
-  const links: Document["links"] = []
+  const links = []
   for (const row of visibleProse.split("\n")) {
     for (const match of row.replace(/(`+).*?\1/gu, "").matchAll(/\[[^\]]*\]\(([^\s)]+)\)/gu)) {
       const raw = match[1] ?? ""
       if (/^https?:\/\//iu.test(raw)) continue
-      let target: string
+      let target
       try {
         target = decodeURIComponent(raw)
       } catch {
@@ -263,14 +245,10 @@ function parseDocument(file: string, source: string, errors: string[]): Document
 }
 
 /** 仅从操作目录表取登记，并把行标识、目标锚点和唯一性绑定到一起。 */
-function operationDirectory(
-  metadata: Document | undefined,
-  apiDocuments: Document[],
-  errors: string[]
-): Document["links"] {
+function operationDirectory(metadata, apiDocuments, errors) {
   const known = new Set(apiDocuments.flatMap((document) => document.operations))
-  const seen = new Set<string>()
-  const links: Document["links"] = []
+  const seen = new Set()
+  const links = []
   let inDirectory = false
   let operationTypeColumn = -1
   let protocolColumn = -1
@@ -326,14 +304,9 @@ function operationDirectory(
 }
 
 /** 检查完整导出包的结构和关联；语义与源码一致性仍由执行 Agent 核对。 */
-export async function checkExport(rootInput: string): Promise<{
-  files: number
-  apiDocuments: number
-  businessDocuments: number
-  operations: number
-}> {
+export async function checkExport(rootInput) {
   const root = path.resolve(rootInput)
-  const errors: string[] = []
+  const errors = []
   const files = await collect(root)
   const required = ["README.md", "api/common.md", "api/metadata.md"]
   for (const file of required) if (!files.includes(file)) errors.push(`缺少必需文档：${file}`)
@@ -366,7 +339,7 @@ export async function checkExport(rootInput: string): Promise<{
   )
   const businesses = documents.filter((document) => document.file.startsWith("business/"))
   const directoryLinks = operationDirectory(metadata, apiDocuments, errors)
-  const identities = new Set<string>()
+  const identities = new Set()
   for (const document of apiDocuments) {
     if (!document.operations.length) errors.push(`${document.file}：缺少稳定操作锚点`)
     for (const operation of document.operations) {
@@ -423,17 +396,26 @@ export async function checkExport(rootInput: string): Promise<{
   }
 }
 
-if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+function isCommandLineEntry() {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isCommandLineEntry()) {
   const root = process.argv[2]
   if (!root || process.argv.length !== 3) {
-    console.error("用法：node check-export.ts <导出根目录>")
+    console.error("用法：node check-export.mjs <导出根目录>")
     process.exitCode = 1
   } else {
     checkExport(root)
       .then((report) =>
         console.log(`导出文档机械检查通过：${JSON.stringify(report)}；仍需核对代码与业务语义`)
       )
-      .catch((error: unknown) => {
+      .catch((error) => {
         console.error(error instanceof Error ? error.message : String(error))
         process.exitCode = 1
       })

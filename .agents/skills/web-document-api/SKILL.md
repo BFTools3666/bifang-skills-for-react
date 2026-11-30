@@ -47,10 +47,10 @@ description: 按已初始化项目的实际接口与消费者，同步导出按�
 
 ## 验证与完成
 
-完整文档包在下游项目根运行随 Skill 分发的只读检查器（其他导出根替换最后一个参数）：
+在下游项目根对完整文档包运行随 Skill 分发的只读检查器。其他导出根替换最后一个参数。[检查器源码](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-document-api/scripts/check-export.mjs)
 
 ```bash
-node .harness/bifang/skills/web-document-api/scripts/check-export.ts docs/api
+node .harness/bifang/skills/web-document-api/scripts/check-export.mjs docs/api
 ```
 
 检查目录、非空文件、文档链接/显式锚点、关联覆盖、JSON 可解析及明显源码泄漏；不能自动证明业务与源码一致或服务可用，也不验证 SDL、GraphQL 地址与认证约定的完整性，须按协议格式逐项复核。修复失败再运行；仅正文交付采用相应语义清单，不将它当作完整包检查。没有可记录内容时说明结果，不造空模板。
