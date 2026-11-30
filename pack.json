@@ -13,12 +13,16 @@
       "title": "React 组件、状态与验证",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-react-foundation/SKILL.md",
+      "omitFromDownstream": [
+        "scripts"
+      ],
       "requires": [
         "ui.foundation"
       ]
     },
     {
       "id": "react.http-service",
+      "keywords": ["HTTP 客户端", "API 接线", "Mock 切换", "真实接口", "BaseURL"],
       "title": "真实 HTTP 服务接线",
       "phase": "implement",
       "skill": ".agents/skills/web-connect-http-service/SKILL.md",
@@ -38,6 +42,7 @@
     },
     {
       "id": "react.api-documentation",
+      "keywords": ["API 文档", "接口文档导出", "业务流程说明"],
       "title": "导出 API 与业务文档",
       "phase": "deliver",
       "skill": ".agents/skills/web-document-api/SKILL.md",
@@ -62,11 +67,13 @@
       "phase": "implement",
       "skill": ".agents/skills/web-implement-auth-session/SKILL.md",
       "requires": [
+        "react.api-contract",
         "react.browser-storage"
       ]
     },
     {
       "id": "react.access-control",
+      "keywords": ["权限控制", "RBAC", "菜单路由权限", "撤权"],
       "title": "前端访问控制",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-access-control/SKILL.md",
@@ -76,6 +83,7 @@
     },
     {
       "id": "react.write-recovery",
+      "keywords": ["写操作恢复", "幂等", "防重提交", "并发冲突"],
       "title": "前端写操作恢复",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-write-recovery/SKILL.md",
@@ -100,7 +108,7 @@
       "phase": "implement",
       "skill": ".agents/skills/web-implement-browser-storage/SKILL.md",
       "requires": [
-        "react.api-contract"
+        "react.foundation"
       ]
     }
   ]
