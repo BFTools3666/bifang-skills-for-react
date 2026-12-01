@@ -559,4 +559,4 @@ function runListPageContractTests(): void {
 }
 
 runListPageContractTests()
-console.log("mantine-list-view executable contracts passed")
+console.log("react list page executable contracts passed")

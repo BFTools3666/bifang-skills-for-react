@@ -21,7 +21,7 @@
 
 ## 通用 HTTP 信息的位置
 
-先读取项目 `docs/DATA_ACCESS.md` 的“已选服务的通用 HTTP 合同”，核对已采用服务的方向与实际序列化。请求语言 `X-Lang`、单次追踪 `X-Request-Id`、受保护请求的 `Authorization: Bearer` 必须通过 HTTP Header 携带；不把它们塞进请求 JSON、URL 或领域参数表。Header 名大小写不敏感，导出保持服务正式拼写；RequestID 不是额外业务字段。公开认证操作不带旧访问凭据。有 JSON 请求体才按合同设置 Content-Type。
+先读取 [共用 React 数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) §3.2.1“已选服务的通用 HTTP 合同”，核对已采用服务的方向与实际序列化。请求语言 `X-Lang`、单次追踪 `X-Request-Id`、受保护请求的 `Authorization: Bearer` 必须通过 HTTP Header 携带；不把它们塞进请求 JSON、URL 或领域参数表。Header 名大小写不敏感，导出保持服务正式拼写；RequestID 不是额外业务字段。公开认证操作不带旧访问凭据。有 JSON 请求体才按合同设置 Content-Type。
 
 响应方向单独核对：X-Request-Id、Content-Language、Vary、Content-Type 属于响应 Header；服务 REST JSON 合同已定义的 request_id 仍保留，与请求追踪关联。登录/刷新 TokenPair 仍在 data.token，refresh_token 仍按刷新合同放请求 JSON；不能因“鉴权走 Header”而删除这些业务字段。GraphQL 按自身 data/errors[] 合同，不自动添加 REST envelope 或 JSON request_id。响应 Header 信息可在现有“响应体”项内说明，不新增第七个顶层栏目，也不误列为请求头。
 
