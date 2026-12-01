@@ -1,0 +1,151 @@
+.surface {
+  min-width: 0;
+  overflow: hidden;
+}
+.scroll {
+  min-width: 0;
+  max-width: 100%;
+  max-height: var(--ui-grid-height);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.layout {
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+}
+.probe {
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  visibility: hidden;
+  pointer-events: none;
+}
+.table {
+  width: 100%;
+  max-width: 100%;
+  font-size: var(--mantine-font-size-md);
+}
+.table th,
+.table td {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  line-height: var(--ui-table-line-height);
+}
+.table button,
+.table a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.table tbody tr {
+  scroll-margin-block: calc(var(--ui-grid-header-height, 6rem) + var(--mantine-spacing-sm));
+}
+.cellLabel {
+  display: none;
+}
+.content {
+  min-width: 0;
+  max-width: 100%;
+}
+.layout[data-stacked] .table,
+.layout[data-stacked] thead,
+.layout[data-stacked] tbody {
+  display: block;
+}
+.layout[data-stacked] thead {
+  max-height: 12em;
+  overflow-y: auto;
+}
+.layout[data-stacked] thead tr {
+  display: flex;
+  flex-wrap: wrap;
+}
+.layout[data-stacked] thead th {
+  display: block;
+  flex: 1 1 9em;
+}
+.layout[data-stacked] tbody tr {
+  display: block;
+  border-bottom: 1px solid var(--ui-grid-border);
+}
+.layout[data-stacked] tbody th,
+.layout[data-stacked] tbody td {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--mantine-spacing-sm);
+  text-align: start;
+}
+.layout[data-stacked] .cellLabel {
+  display: block;
+  color: var(--mantine-color-dimmed);
+}
+.layout[data-stacked] td:last-child > div,
+.layout[data-stacked] td:last-child > .content > div {
+  justify-content: flex-start;
+}
+@container (max-width: 24em) {
+  .layout[data-stacked] tbody th,
+  .layout[data-stacked] tbody td {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.scroll:focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-grid-focus);
+  outline-offset: -2px;
+}
+.table thead th {
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-dimmed);
+  font-weight: var(--ui-font-weight-strong);
+}
+.table td:last-child,
+.table thead th:last-child {
+  text-align: end;
+}
+.table td:last-child > div,
+.table td:last-child > .content > div {
+  justify-content: flex-end;
+}
+.footer {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 24rem;
+}
+.pagination {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.capacity {
+  width: 6em;
+  min-width: 0;
+  max-width: 100%;
+}
+.pageSize {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.row {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.state {
+  padding: var(--mantine-spacing-xl);
+}

@@ -1,0 +1,19 @@
+.heading {
+  min-width: 0;
+  gap: var(--mantine-spacing-xs);
+}
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.resize {
+  min-width: 24px;
+  min-height: 24px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  touch-action: none;
+  border-inline-end: 1px solid var(--mantine-color-default-border);
+}
+.resize:focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-grid-focus);
+}

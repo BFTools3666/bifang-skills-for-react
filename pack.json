@@ -14,6 +14,7 @@
       "phase": "prepare",
       "skill": ".agents/skills/bifang-react-foundation/SKILL.md",
       "omitFromDownstream": [
+        "assets",
         "scripts"
       ],
       "requires": [

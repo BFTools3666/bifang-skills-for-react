@@ -1,0 +1,29 @@
+:global(body) {
+  font-synthesis: none;
+  letter-spacing: var(--ui-letter-spacing);
+  overflow-wrap: anywhere;
+}
+:global(code),
+:global(pre),
+:global(kbd) {
+  font-family: var(--mantine-font-family-monospace);
+}
+:global(pre) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:global([data-numeric]) {
+  font-variant-numeric: tabular-nums;
+}
+.button {
+  height: auto;
+  min-height: var(--button-height);
+}
+.label {
+  white-space: normal;
+  padding-block: var(--mantine-spacing-xs);
+}
+.placeholder::placeholder {
+  color: var(--ui-placeholder-color);
+  opacity: 1;
+}

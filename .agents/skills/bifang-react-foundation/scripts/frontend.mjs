@@ -1,5 +1,6 @@
 import { cpSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const stages = ['dev', 'test', 'beta', 'release'];
 const semver = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
@@ -29,15 +30,34 @@ export function validateFrontendOptions({ options = {}, backend, identity }) {
   return { serverMode: backend.serverMode, baseUrls: backend.baseUrls, description, descriptionZh, color };
 }
 
+/** 三端共用的 React 应用层：HTTP、存储、主题、分页、i18n 与可观测性。 */
+export const sharedAppAssets = fileURLToPath(new URL('../assets/app/', import.meta.url));
+
+/** 先铺共用层，再铺宿主层；种子两层不得重名，覆盖层允许宿主替换共用文件。 */
+function copyLayer(layer, member, assets, seed = false) {
+  for (const [index, base] of [sharedAppAssets, assets].entries()) {
+    const source = path.join(base, layer);
+    if (!lstatSync(source, { throwIfNoEntry: false })?.isDirectory()) continue;
+    if (!seed) cpSync(source, member, { recursive: true });
+    else if (index === 0) cpSync(source, member, { recursive: true, errorOnExist: true, force: false });
+    else cpSync(source, member, { recursive: true, filter: (from, to) => {
+      if (lstatSync(from).isFile() && lstatSync(to, { throwIfNoEntry: false })) {
+        throw new Error('宿主种子与共用 React 层重名：' + path.relative(source, from));
+      }
+      return true;
+    } });
+  }
+}
+
 /** 把源模板的三个服务模式落到成员内，公开地址不写入 Harness 清单。 */
 export function initializeFrontend({ root, identity, options, backend }, host, prefix, assets) {
   const { serverMode, baseUrls, description, descriptionZh, color } = validateFrontendOptions({ options, backend, identity });
   const id = identity.projectId + '_' + host;
   const member = path.join(root, id);
-  cpSync(path.join(assets, 'seed'), member, { recursive: true, errorOnExist: true, force: false });
-  if (serverMode === 'none') cpSync(path.join(assets, 'local'), member, { recursive: true });
+  copyLayer('seed', member, assets, true);
+  if (serverMode === 'none') copyLayer('local', member, assets);
   if (serverMode === 'create') {
-    cpSync(path.join(assets, 'workspace'), member, { recursive: true });
+    copyLayer('workspace', member, assets);
     const runtime = path.join(member, 'src/data/api/client/httpRuntime.ts');
     const text = readFileSync(runtime, 'utf8');
     const anchor = 'client ??= createHttpClient({';

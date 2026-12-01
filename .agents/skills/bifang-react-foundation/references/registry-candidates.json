@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "checkedOn": "2026-11-30",
+  "scope": "React UI shared by Tauri, React Web and Plasmo Extension members. Hosts add their own runtime, packaging and host-only packages.",
+  "constraints": {
+    "node": "^24.22.3 || >=26.0.0",
+    "pnpm": ">=12.23.0"
+  },
+  "verificationBoundary": "Registry metadata and local dependency-admission tests do not establish all target-platform or final-artifact compatibility. Real downstream projects must retain their own verification.",
+  "npm": {
+    "@dnd-kit/core": {
+      "version": "6.3.1",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "react": ">=16.8.0",
+        "react-dom": ">=16.8.0"
+      },
+      "conditional": true,
+      "source": "https://registry.npmjs.org/%40dnd-kit%2Fcore/6.3.1"
+    },
+    "@dnd-kit/sortable": {
+      "version": "10.0.0",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "@dnd-kit/core": "^6.3.0",
+        "react": ">=16.8.0"
+      },
+      "conditional": true,
+      "source": "https://registry.npmjs.org/%40dnd-kit%2Fsortable/10.0.0"
+    },
+    "@mantine/core": {
+      "version": "9.8.3",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "@mantine/hooks": "9.8.3",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40mantine%2Fcore/9.8.3"
+    },
+    "@mantine/hooks": {
+      "version": "9.8.3",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "react": "^19.2.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40mantine%2Fhooks/9.8.3"
+    },
+    "@tabler/icons-react": {
+      "version": "3.54.0",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "react": ">= 16"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40tabler%2Ficons-react/3.54.0"
+    },
+    "@tanstack/react-query": {
+      "version": "5.108.4",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "@types/react": "^18 || ^19",
+        "react": "^18 || ^19"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40tanstack%2Freact-query/5.108.4"
+    },
+    "@tanstack/react-router": {
+      "version": "1.170.46",
+      "nodeEngine": ">=20.19",
+      "peerDependencies": {
+        "react": ">=18.0.0 || >=19.0.0",
+        "react-dom": ">=18.0.0 || >=19.0.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40tanstack%2Freact-router/1.170.46"
+    },
+    "@tanstack/router-plugin": {
+      "version": "1.170.0",
+      "nodeEngine": "^20.19.0 || >=22.12.0",
+      "peerDependencies": {
+        "@rsbuild/core": ">=1.0.2 || ^2.0.0",
+        "@tanstack/react-router": "^1.170.46",
+        "vite": ">=6.0.0",
+        "vite-plugin-solid": "^2.11.10 || ^3.0.0-0",
+        "webpack": ">=5.92.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40tanstack%2Frouter-plugin/1.170.0"
+    },
+    "@testing-library/dom": {
+      "version": "10.4.2",
+      "nodeEngine": ">=18",
+      "peerDependencies": {},
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40testing-library%2Fdom/10.4.2"
+    },
+    "@testing-library/jest-dom": {
+      "version": "8.0.0",
+      "nodeEngine": ">=22",
+      "peerDependencies": {
+        "@testing-library/dom": ">=10 <11",
+        "vitest": ">=5 <6"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40testing-library%2Fjest-dom/8.0.0"
+    },
+    "@testing-library/react": {
+      "version": "16.3.3",
+      "nodeEngine": ">=18",
+      "peerDependencies": {
+        "@testing-library/dom": "^10.0.0",
+        "@types/react": "^18.0.0 || ^19.0.0",
+        "@types/react-dom": "^18.0.0 || ^19.0.0",
+        "react": "^18.0.0 || ^19.0.0",
+        "react-dom": "^18.0.0 || ^19.0.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40testing-library%2Freact/16.3.3"
+    },
+    "@testing-library/user-event": {
+      "version": "14.6.13",
+      "nodeEngine": ">=12",
+      "peerDependencies": {
+        "@testing-library/dom": ">=7.21.4"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40testing-library%2Fuser-event/14.6.13"
+    },
+    "@types/node": {
+      "version": "24.19.4",
+      "nodeEngine": null,
+      "peerDependencies": {},
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40types%2Fnode/24.19.4"
+    },
+    "@types/react": {
+      "version": "19.3.3",
+      "nodeEngine": null,
+      "peerDependencies": {},
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40types%2Freact/19.3.3"
+    },
+    "@types/react-dom": {
+      "version": "19.3.0",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "@types/react": "^19.3.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40types%2Freact-dom/19.3.0"
+    },
+    "@vitejs/plugin-react": {
+      "version": "6.3.0",
+      "nodeEngine": "^20.19.0 || >=22.12.0",
+      "peerDependencies": {
+        "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0",
+        "babel-plugin-react-compiler": "^1.0.0",
+        "oxc-transform-react": ">=0.152.0 <0.157.0",
+        "vite": "^8.0.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/%40vitejs%2Fplugin-react/6.3.0"
+    },
+    "eslint": {
+      "version": "10.16.0",
+      "nodeEngine": "^20.19.0 || ^22.13.0 || >=24",
+      "peerDependencies": {
+        "jiti": "*"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/eslint/10.16.0"
+    },
+    "i18next": {
+      "version": "27.2.10",
+      "nodeEngine": ">=22",
+      "peerDependencies": {
+        "typescript": "^5 || ^6 || ^7"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/i18next/27.2.10"
+    },
+    "jotai": {
+      "version": "3.0.2",
+      "nodeEngine": ">=22.12.0",
+      "peerDependencies": {
+        "@types/react": ">=18.0.0",
+        "react": ">=18.0.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/jotai/3.0.2"
+    },
+    "jsdom": {
+      "version": "31.0.1",
+      "nodeEngine": "^22.22.2 || ^24.15.0 || >=26.0.0",
+      "peerDependencies": {
+        "@napi-rs/canvas": "^1.0.13"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/jsdom/31.0.1"
+    },
+    "prettier": {
+      "version": "3.10.1",
+      "nodeEngine": ">=14",
+      "peerDependencies": {},
+      "conditional": false,
+      "source": "https://registry.npmjs.org/prettier/3.10.1"
+    },
+    "react": {
+      "version": "19.3.1",
+      "nodeEngine": ">=0.10.0",
+      "peerDependencies": {},
+      "conditional": false,
+      "source": "https://registry.npmjs.org/react/19.3.1"
+    },
+    "react-dom": {
+      "version": "19.3.1",
+      "nodeEngine": null,
+      "peerDependencies": {
+        "react": "^19.3.1"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/react-dom/19.3.1"
+    },
+    "react-i18next": {
+      "version": "18.0.3",
+      "nodeEngine": ">=22",
+      "peerDependencies": {
+        "@types/react": "*",
+        "i18next": ">= 27.0.1",
+        "react": ">= 18.0.0",
+        "typescript": "^5 || ^6 || ^7"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/react-i18next/18.0.3"
+    },
+    "typescript": {
+      "version": "6.0.3",
+      "nodeEngine": ">=14.17",
+      "peerDependencies": {},
+      "conditional": false,
+      "source": "https://registry.npmjs.org/typescript/6.0.3",
+      "dependencyRange": ">=6.0.3 <6.1.0"
+    },
+    "typescript-eslint": {
+      "version": "8.74.0",
+      "nodeEngine": "^18.18.0 || ^20.9.0 || >=21.1.0",
+      "peerDependencies": {
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/typescript-eslint/8.74.0"
+    },
+    "vite": {
+      "version": "8.4.0",
+      "nodeEngine": "^20.19.0 || >=22.12.0",
+      "peerDependencies": {
+        "@types/node": "^20.19.0 || >=22.12.0",
+        "@vitejs/devtools": "^0.7.1 || ^0.8.0",
+        "esbuild": "^0.27.0 || ^0.28.0",
+        "jiti": ">=1.21.0",
+        "less": "^4.0.0",
+        "sass": "^1.70.0",
+        "sass-embedded": "^1.70.0",
+        "stylus": ">=0.54.8",
+        "sugarss": "^5.0.0",
+        "terser": "^5.16.0",
+        "tsx": "^4.8.1",
+        "yaml": "^2.4.2"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/vite/8.4.0"
+    },
+    "vitest": {
+      "version": "5.1.2",
+      "nodeEngine": "^22.12.0 || ^24.0.0 || >=26.0.0",
+      "peerDependencies": {
+        "@edge-runtime/vm": "*",
+        "@opentelemetry/api": "^1.9.0",
+        "@types/node": "^22.0.0 || >=24.0.0",
+        "@vitest/browser-playwright": "5.1.2",
+        "@vitest/browser-preview": "5.1.2",
+        "@vitest/browser-webdriverio": "^5.0.0-beta.5 || >=5.0.0",
+        "@vitest/coverage-istanbul": "5.1.2",
+        "@vitest/coverage-v8": "5.1.2",
+        "@vitest/ui": "5.1.2",
+        "happy-dom": "*",
+        "jsdom": "*",
+        "vite": "^6.4.0 || ^7.0.0 || ^8.0.0"
+      },
+      "conditional": false,
+      "source": "https://registry.npmjs.org/vitest/5.1.2"
+    }
+  },
+  "retainedCompatibleLines": [
+    {
+      "name": "typescript",
+      "version": "7.0.2",
+      "reason": "typescript-eslint@8.74.0 requires TypeScript >=4.8.4 <6.1.0; declare >=6.0.3 <6.1.0 so normal resolution cannot select unsupported TypeScript 6.1 or 7, and keep the Chinese-comment AST checker on its tested compiler family"
+    },
+    {
+      "name": "@types/node",
+      "version": "26.6.11",
+      "reason": "keep latest 24.x types aligned with the declared minimum runtime/API line, instead of exposing Node26-only APIs"
+    }
+  ]
+}

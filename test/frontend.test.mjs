@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { inspectFrontendBackend, manifestVersion, renderFrontendBackend, validateFrontendOptions } from '../.agents/skills/bifang-react-foundation/scripts/frontend.mjs';
+import { initializeFrontend, inspectFrontendBackend, manifestVersion, renderFrontendBackend, sharedAppAssets, validateFrontendOptions } from '../.agents/skills/bifang-react-foundation/scripts/frontend.mjs';
 
 const identity = { projectId: 'demo', nameZh: '演示项目', nameEn: 'Demo App' };
 const backend = { serverMode: 'existing', baseUrls: { dev: 'http://127.0.0.1:9000' } };
@@ -53,4 +53,37 @@ test('manifestVersion enforces semver and browser extension bounds', t => {
 
   writeVersion('1.70000.0');
   assert.throws(() => manifestVersion(dir, true), /有效的三段版本号/u);
+});
+
+test('initializeFrontend layers the shared React app under the host seed', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-react-init-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const host = path.join(dir, 'host');
+  const write = (relative, content) => {
+    fs.mkdirSync(path.dirname(path.join(host, relative)), { recursive: true });
+    fs.writeFileSync(path.join(host, relative), content);
+  };
+  write('seed/package.json', '{"name":"seed"}\n');
+  write('seed/.env.dev', 'VITE_API_BASE_URL=\n');
+  write('seed/src/config/environment.ts', 'export {}\n');
+  write('workspace/src/data/api/client/httpUi.test.tsx', 'host\n');
+  const context = { root: path.join(dir, 'out'), identity, options: {},
+    backend: { serverMode: 'create', baseUrls: { dev: 'http://127.0.0.1:9000' } } };
+  fs.mkdirSync(context.root);
+  const { member } = initializeFrontend(context, 'web', 'VITE', host);
+
+  const shared = relative => fs.readFileSync(path.join(sharedAppAssets, relative), 'utf8');
+  const copied = relative => fs.readFileSync(path.join(member, relative), 'utf8');
+  for (const relative of ['src/pagination/DataGrid.tsx', 'src/theme/designTokens.ts', 'src/observability/logger.ts']) {
+    assert.equal(copied(relative), shared('seed/' + relative));
+  }
+  assert.equal(copied('src/data/api/client/goTransport.ts'), shared('workspace/src/data/api/client/goTransport.ts'));
+  assert.equal(copied('src/data/api/client/httpUi.test.tsx'), 'host\n');
+  assert.match(copied('src/data/api/client/httpRuntime.ts'), /fetch: requestGoTransport,/u);
+  assert.equal(copied('.env.dev'), 'VITE_API_BASE_URL=http://127.0.0.1:9000\n');
+
+  write('seed/src/theme/designTokens.ts', 'duplicate\n');
+  context.root = path.join(dir, 'again');
+  fs.mkdirSync(context.root);
+  assert.throws(() => initializeFrontend(context, 'web', 'VITE', host), /宿主种子与共用 React 层重名：src\/theme\/designTokens.ts/u);
 });
