@@ -88,6 +88,10 @@ export function locateMember(root, host, markers) {
 
 export function manifestVersion(member, browser = false) {
   const { version } = readJson(member, 'package.json');
+  return validateManifestVersion(version, browser);
+}
+
+export function validateManifestVersion(version, browser = false) {
   if (typeof version !== 'string' || !semver.test(version) ||
       (browser && (version === '0.0.0' || version.split('.').some(part => Number(part) > 65535)))) {
     throw new Error('package.json.version 应为有效的三段版本号');
