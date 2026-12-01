@@ -34,4 +34,4 @@ description: 在已接入 React 的下游成员中，只读核对当前操作的
 
 ## 核对样例
 
-[原始服务合同与协议回归](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md) 展示wire DTO、TokenPair、追踪和领域结果的关联；本Skill只读核对，示例不能当作当前服务事实。
+wire DTO、TokenPair、追踪和领域结果的关联按可信服务合同只读核对，示例不能当作当前服务事实。

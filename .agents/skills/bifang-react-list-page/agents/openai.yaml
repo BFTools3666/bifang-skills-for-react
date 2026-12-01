@@ -1,0 +1,4 @@
+interface:
+  display_name: "共用 React：列表页模板"
+  short_description: "提供跨宿主的 Mantine 列表页、表格、列设置与列表状态纯函数及测试"
+  default_prompt: "使用 $bifang-react-list-page 为当前 React 宿主的列表页接入共用列表模板与状态纯函数，并运行契约测试。"

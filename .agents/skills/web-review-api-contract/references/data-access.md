@@ -2,7 +2,7 @@
 
 本标准供实际使用 HTTP、存储、分页或持续事件的 React 成员使用。业务接口、宿主权限和版本以当前项目为准。Web 与 Extension 的中性模板提供 Ky 请求上下文、分页与语言模块，并以非空测试验证动态 header、版本归属和迟到 401 等并发路径。Tauri 的本地能力使用其原生桥接，已有受控 HTTP 消费者按本标准核对数据边界。
 
-按真实消费者接入 endpoint、Schema、认证与事件适配器，复用项目的请求上下文。[运行配置来源](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/RUNTIME_CONFIGURATION.md) 和 [日志规范来源](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/LOGGING.md) 记录历史 Web 与 Extension 模板使用的细则。
+按真实消费者接入 endpoint、Schema、认证与事件适配器，复用项目的请求上下文。
 
 ## 1. 选型结论
 
@@ -62,13 +62,13 @@ GraphQL 仅用于上表中的 Query；其余请求全部使用 RESTful，不新�
 
 #### 列表查询协议强约定
 
-- **仅远端列表查询，或其他带业务查询条件的 GET 类读取，必须使用 GraphQL Query；其余请求全部使用 RESTful**。这是 [`ENGINEERING_RULES.md`](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/ENGINEERING_RULES.md) 的硬规则，接口设计、接入与文档导出均须遵守，Web、Extension 与配套 Go 服务一致。查询条件包括字段查找、搜索、筛选、范围、排序与分页；其他条件读取即使只返回单对象、数量或布尔值也适用。认证/追踪信息、资源身份与作用域、写操作的输入及纯客户端处理不属于查询条件；按路径 ID 读取详情仍是 REST。按实际业务语义分类，不能把搜索条件改放路径/请求体或换成 POST 绕过；也不能因请求含参数便误判写操作。缺少可信契约时接入保持阻断，不造 endpoint 或 Schema。
+- **仅远端列表查询，或其他带业务查询条件的 GET 类读取，必须使用 GraphQL Query；其余请求全部使用 RESTful**。这是硬规则，接口设计、接入与文档导出均须遵守，Web、Extension 与配套 Go 服务一致。查询条件包括字段查找、搜索、筛选、范围、排序与分页；其他条件读取即使只返回单对象、数量或布尔值也适用。认证/追踪信息、资源身份与作用域、写操作的输入及纯客户端处理不属于查询条件；按路径 ID 读取详情仍是 REST。按实际业务语义分类，不能把搜索条件改放路径/请求体或换成 POST 绕过；也不能因请求含参数便误判写操作。缺少可信契约时接入保持阻断，不造 endpoint 或 Schema。
 - **远端列表查询必须使用 GraphQL**，接口设计、Mock 协议设计、接入与文档导出均适用，Web 与 Extension 一致。列表包括独立获取集合、搜索结果、筛选/排序/分页结果、树与候选项；首次无筛选、固定列表或数据量小也不能改走 REST。按操作的业务用途判断，不从 GET/POST、函数名或 JSON 中出现数组机械推断。
 - 列表实际需要的条件、排序与分页必须有真实 Schema 或明确标注的设计 SDL/variables；遵循实际参数、输入类型、可空性和分页方式，不拼接用户条件到查询字符串，不补造服务已支持的筛选字段。尚无可信 GraphQL 契约时，设计阶段可在授权范围内提出待确认建议；真实接入保持阻断，不借用 REST 列表绕过。
 - 单对象详情内的子数组、写操作返回的结果集合以及纯客户端本地集合处理，不因此成为远端列表查询；不为本地列表虚构 GraphQL 服务。服务端查询库、TanStack Query 缓存与 HTTP POST 都不能单独证明采用 GraphQL，必须核对实际 operation 与 Schema。
 - 已有 REST 列表/条件 GET 类读取，或把其余请求放在 GraphQL 的实现与已采用契约，均按事实保留并登记为**不符合接口协议分工**；不改写来源、隐藏操作或把设计建议当成迁移完成。差异材料可保存，但协议检查失败，不能宣布符合规范。迁移只在获得实施授权与可信目标契约后执行；既有服务限制不构成自动例外。
 
-持续推送不是有限 GET 类查询，不因携带过滤参数改为 GraphQL Query；新建服务使用可信 REST 端点的 SSE 等 HTTP 流式合同，宿主本地消息按宿主协议处理。既有 GraphQL Subscription 仅作为来源差异核对，按上述分工登记不符合项，不据此启用新订阅。当前 [`API.md`](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/API.md) 没有订阅契约。
+持续推送不是有限 GET 类查询，不因携带过滤参数改为 GraphQL Query；新建服务使用可信 REST 端点的 SSE 等 HTTP 流式合同，宿主本地消息按宿主协议处理。既有 GraphQL Subscription 仅作为来源差异核对，按上述分工登记不符合项，不据此启用新订阅。基础服务契约没有订阅。
 
 ### 1.3 存储机制与选型
 
@@ -91,7 +91,7 @@ Dexie 只封装 IndexedDB，不能替换 Cookie、LocalStorage 或 SessionStorag
 
 仅 `projectType=web` 且已明确选择身份认证及 LocalStorage 凭据方案时，按已确认需求将服务端会话凭据写入 LocalStorage。由认证 feature 经 `src/data/storage/` 维护版本化、项目/服务/环境隔离的必要记录，并恢复到受管 client；默认基础 client、未选择持久化方案的 Web 和 Extension 不启用此行为，continuation 始终只留内存。此段是上文 Token 默认禁持久化规则的限定例外。
 
-使用 [身份认证知识库](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/knowledge/identity.md) 的会话合同。唯一所有者负责写入/删除失败、轮换、跨标签页和恢复。用户/权限不持久化；密码、验证码和 continuation 不写入记录。普通业务 403 保留会话；凭据校验错误与无响应网络失败分别按已确认策略处理。仅实际选择并装配此方案时生效，初始化和模板分发不授予持久化能力。
+使用已确认的认证会话合同。唯一所有者负责写入/删除失败、轮换、跨标签页和恢复。用户/权限不持久化；密码、验证码和 continuation 不写入记录。普通业务 403 保留会话；凭据校验错误与无响应网络失败分别按已确认策略处理。仅实际选择并装配此方案时生效，初始化和模板分发不授予持久化能力。
 
 已采用的 Mock 会话如需跨刷新恢复，只按此例外与认证会话合同保存最小演示引用，不保存原始 TokenPair，并说明服务重置后的恢复边界；这不授予真实凭据或额外持久化权限，不能凭演示引用重建用户或权限。
 
@@ -99,8 +99,8 @@ Dexie 只封装 IndexedDB，不能替换 Cookie、LocalStorage 或 SessionStorag
 
 - TanStack Query 负责有明确完成时刻的远端服务器状态、缓存、失效和瞬态重试；HTTP client 只负责传输、请求上下文、认证交接、协议错误与取消，不把同一份服务器数据复制进 Jotai、sessionStorage 或分页 hook。
 - RxJS 只编排瞬时事件和来源生命周期，不成为服务器缓存、客户端状态库、持久事件日志或 Chrome 跨上下文传输层。当前状态仍分别归 TanStack Query、Jotai 或局部 React 状态所有。
-- 默认 API base URL 与请求超时来自冻结的 `APP_CONFIG.apiBaseUrl` 和 `APP_CONFIG.requestTimeoutMs`；业务代码只能通过类型化的 service/feature 边界发起请求，不能直接读环境变量，也不能从用户输入、远端配置或任意字符串选择完整 URL。多基地址在 [`RUNTIME_CONFIGURATION.md`](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/RUNTIME_CONFIGURATION.md) 的基础上使用受控 target 联合类型和只读 registry。
-- Token、Cookie、continuation、API 错误体、GraphQL 响应和 SSE 事件都属于边界数据。进入业务状态前校验未知响应；只通过统一 logger 记录 [`LOGGING.md`](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/LOGGING.md) 允许的状态、耗时、稳定错误码与清理后路径，不记录 header、body、Token、continuation、variables 或原始事件载荷。
+- 默认 API base URL 与请求超时来自冻结的 `APP_CONFIG.apiBaseUrl` 和 `APP_CONFIG.requestTimeoutMs`；业务代码只能通过类型化的 service/feature 边界发起请求，不能直接读环境变量，也不能从用户输入、远端配置或任意字符串选择完整 URL。多基地址在项目运行配置的基础上使用受控 target 联合类型和只读 registry。
+- Token、Cookie、continuation、API 错误体、GraphQL 响应和 SSE 事件都属于边界数据。进入业务状态前校验未知响应；只通过统一 logger 记录允许的状态、耗时、稳定错误码与清理后路径，不记录 header、body、Token、continuation、variables 或原始事件载荷。
 - 将 `AbortSignal` 从 TanStack Query 或组件生命周期传到底层传输；页面卸载、参数变化或显式取消后，不继续更新失效 UI。
 - Web 在真实 endpoint 落地前确认 CORS、credentials、CSP、BaseURL 与部署环境变量；浏览器环境变量不是秘密存储。Extension 的公开 BaseURL 也不会自动获得跨域权限。
 - Extension 对每个跨域服务只申请真实使用的最小 `host_permissions`，并覆盖未授权/被撤销路径。本知识基线本身不新增任何 `permissions`、`host_permissions`、background 或 content script。
@@ -178,7 +178,7 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 
 ## 3. HTTP、认证与 REST/OpenAPI
 
-[`API.md`](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/API.md) 完整收录可选的基础服务契约与数据模型，当前整体保留，后续按实际需求拆解。其 Bearer 鉴权、请求追踪、响应 envelope 与 GraphQL 语义须按该文档的适配边界另行确认；文档收录不表示现有 client 已接通，也不替换本文的默认工程规则。
+可选基础服务的 Bearer 鉴权、请求追踪、响应 envelope 与 GraphQL 语义须按该服务的实际合同另行确认；合同存在不表示现有 client 已接通，也不替换本文的默认工程规则。
 
 ### 3.1 生成的 Ky HTTP 基础
 
@@ -186,17 +186,17 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 
 #### 真实服务与本地能力分工
 
-- 已有服务必须提供开发 BaseURL，并按具体操作核对可信 endpoint/SDL；BaseURL 不授权猜测接口。`service.mode=create` 时领域 Skill 在已登记 _server 完成 Go 实现、前端 typed adapter 与真实联调；`none` 只实现真实本地能力。新增远端需求先确认服务归属，不能从缺地址推断创建服务；模式边界见 [按服务模式执行领域操作](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/WORKSPACE_TEMPLATE.md#按服务模式执行领域操作)。
+- 已有服务必须提供开发 BaseURL，并按具体操作核对可信 endpoint/SDL；BaseURL 不授权猜测接口。`service.mode=create` 时领域 Skill 在已登记 _server 完成 Go 实现、前端 typed adapter 与真实联调；`none` 只实现真实本地能力。新增远端需求先确认服务归属，不能从缺地址推断创建服务；Workspace 服务归属见 [Workspace 创建与追加](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#workspace-创建与追加)。
 - 产品运行路径不装配业务 Mock、演示账号或 fixtures。配置缺失、未实现或不可达显示真实失败，不回落内存业务数据。
 - 本地能力直接真实实现，不要求 BaseURL；计算和存储不要求虚构 endpoint；网络状态、契约解析与业务失败分别处理。
 - 测试中的 fixtures、mock transport 和临时数据库只证明隔离边界；真实服务联通、持久化和候选验收另由对应证据证明。
-- 自建 Go 协议适配见 [GO_SERVICE.md](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/GO_SERVICE.md)；Workspace 服务归属与配置见 [WORKSPACE_TEMPLATE.md](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/WORKSPACE_TEMPLATE.md)。
+- 自建 Go 协议适配见 [Go 服务实现](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/SKILL.md)；Workspace 服务归属与配置见 [Workspace 创建与追加](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#workspace-创建与追加)。
 
 #### 用户要求真实联网后的迁移
 
 已初始化下游通过 `$web-connect-http-service` 执行本节工作流；实施与列表 Skill 按真实接入事件委托，数据契约仍以本文件为唯一来源。
 
-1. 用户明确提出真实联网时，先复用有效配置，再按 [`RUNTIME_CONFIGURATION.md`](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/RUNTIME_CONFIGURATION.md) 逐项补问本次操作依赖的环境与服务 BaseURL；不要求一次补齐全部环境或服务。本地能力开发不提前索取无关地址；Workspace 已有服务的开发 BaseURL 在初始化收齐。具体产品地址只在已初始化下游收集。
+1. 用户明确提出真实联网时，先复用有效配置，再按项目运行配置逐项补问本次操作依赖的环境与服务 BaseURL；不要求一次补齐全部环境或服务。本地能力开发不提前索取无关地址；Workspace 已有服务的开发 BaseURL 在初始化收齐。具体产品地址只在已初始化下游收集。
 2. 确认当前功能需要的 endpoint 路径、方法、输入/响应与认证契约；缺失时询问，不从 BaseURL 猜测接口。校验配置后，把对应 API 函数接到真实 HTTP 请求，既有下游如有 Mock 则移除其运行分支，复用 `applicationHttp` / `requestHttpQuery`、受控 target、取消、错误与认证边界。UI 和 Query 保持相同的领域契约，外部响应与分页字段在 API 层校验、映射。
 3. 按环境和远端服务逐项完成迁移；尚未配置的远端 API 明确显示未就绪，不提供业务模拟数据，报告剩余范围。本地实现继续真实运行，不纳入 Mock 迁移。已接入服务移除运行路径中的 Mock 分支和业务 fixture；网络、超时、401/403、协议或服务端错误正常进入统一失败反馈，禁止失败后自动回落 Mock。测试专用 fixture 继续隔离在测试中。
 4. 配置变更按冻结 `APP_CONFIG` 的加载方式重新启动；切换时取消相关旧请求并清理对应 Mock Query 缓存，避免样例数据残留或迟到响应覆盖真实结果。测试至少证明真实请求成功及最高风险失败不回落 Mock；真实服务、CORS、权限或浏览器未验证时如实报告，不把 Mock 测试写成联网通过。
@@ -244,7 +244,7 @@ client 会先移除调用方伪造的三个标准 header，再根据当前受控
 
 基础 client 的 §3.2 仍是现有 X-AUTH-TOKEN / X-Http-Request 协议。接入 Bearer 服务须实施明确的服务专用请求适配和公开请求隔离，不能只设置 BaseURL、换 Token extractor 或把 continuation 重命名为 RequestID。单次 RequestID 不持久化、不复用于后续请求、不作为幂等键、会话版本或权限证据；迟到响应不能污染当前追踪或会话。
 
-以下 envelope、JSON request_id、异常与分页仅适用于已选基础服务的 REST JSON 合同；GraphQL 沿用自身 data/errors[] 与 extensions.code，不额外注入这些字段。统一 REST 响应按原始模型记录：单对象 `{model,data,request_id}`、HTTP 200 的 `{model:"empty",request_id}`、数据集 `data.set` 和分页 `grid.result`。以 [Go 当前合同](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/GO_CLIENT_CONTRACT.md) 为基准，分页保留 `page:{current,size,total}` 与 `result:{model,datas,total,request_id}`；没有 page.model、page.total_page 或顶层 request_id，两处 total 一致；请求 current 从 1 开始、size 默认 10 上限 200、order 默认 desc、order_by 按模型白名单。域 API 显式映射内部 page/pageSize/items/total，内部默认 20 不静默改成服务默认 10。尚无列表 endpoint 时仍记录固定模型，不伪造列表功能。
+以下 envelope、JSON request_id、异常与分页仅适用于已选基础服务的 REST JSON 合同；GraphQL 沿用自身 data/errors[] 与 extensions.code，不额外注入这些字段。统一 REST 响应按原始模型记录：单对象 `{model,data,request_id}`、HTTP 200 的 `{model:"empty",request_id}`、数据集 `data.set` 和分页 `grid.result`。以 [Go 服务实现](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/SKILL.md) 的响应包为基准，分页保留 `page:{current,size,total}` 与 `result:{model,datas,total,request_id}`；没有 page.model、page.total_page 或顶层 request_id，两处 total 一致；请求 current 从 1 开始、size 默认 10 上限 200、order 默认 desc、order_by 按模型白名单。域 API 显式映射内部 page/pageSize/items/total，内部默认 20 不静默改成服务默认 10。尚无列表 endpoint 时仍记录固定模型，不伪造列表功能。
 
 错误 JSON 保留 `model:"errors"`、`errors:{model:"data.set",datas:[{model:"error",code,message}],total}` 与 request_id；按首项稳定 code 和 HTTP 状态处理，不匹配多语言 message。404/405、参数校验与限流同样采用服务错误封装；通用 client 的 ApiError 与服务原始错误分开描述。字符串 ID 不转换为 Number，Unix 秒与 expires_in/resend_after 持续时间分开，可空值与字段缺省分开校验。业务模型、错误码、限流阈值和认证生命周期以实际采用合同为准，不把这套 envelope 强加给其他服务。
 

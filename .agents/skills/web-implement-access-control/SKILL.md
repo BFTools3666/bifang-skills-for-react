@@ -30,4 +30,4 @@ description: 在已接入 React 的下游成员中，按当前服务端权限契
 
 ## 实现参考
 
-[独立精确权限判定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-implement-access-control/assets/capability.ts.txt) 不要求组织；[账户协议参考](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md) 保留协议边界；实际菜单、深链接、返回目标与撤权正文按 [当前应用接线](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/application/wiring.md) 实施。按真实权限码适配，不默认授予示例能力。
+[独立精确权限判定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-implement-access-control/assets/capability.ts.txt) 不要求组织；协议边界以已确认的服务合同为准；实际菜单、深链接、返回目标与撤权正文按成员当前应用接线实施。按真实权限码适配，不默认授予示例能力。

@@ -7,7 +7,6 @@
 - [React 工程基线](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/bifang-react-foundation/SKILL.md) 统一组件、状态、交互与验证。
 - [依赖与能力登记](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/pack.json) 提供 i18n、HTTP、API 契约与文档、身份会话、访问控制、存储、写入恢复与事件流入口。随实际需求选择这些能力。
 
-共享前端能力的源码来自 React Web 与 Plasmo Extension 能力包。
 
 ## 在 Harness 中使用
 

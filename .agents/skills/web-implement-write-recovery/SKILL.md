@@ -30,4 +30,4 @@ description: 在已接入 React 的下游成员中，实施或修复写操作的
 
 ## 已实现恢复参考
 
-[账户协议参考](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md) 保留服务签发、验证码与撤销语义回归；会话提交权和退出清理由 `$web-implement-auth-session` 负责。它没有订单或资金实现，不能替代真实支付幂等/查询合同。
+服务签发、验证码与撤销语义以已确认的服务合同为准；会话提交权和退出清理由 `$web-implement-auth-session` 负责。支付等资金操作必须使用真实的幂等与查询合同。

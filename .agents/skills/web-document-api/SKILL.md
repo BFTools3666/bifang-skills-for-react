@@ -59,4 +59,4 @@ node .harness/bifang/skills/web-document-api/scripts/check-export.mjs docs/api
 
 ## 历史协议差异样例
 
-[中性账户API与业务包](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/api-example/README.md) 包含13个历史内存模拟操作、共享结构、元数据与双向业务关联。其中无条件 GraphQL 读取是明确的不符合项，检查应失败；仅作来源事实、格式与差异评审参考；下游每次导出仍核对其当前实现，未实现能力不复制为产品事实。
+下游每次导出都核对其当前实现，未实现能力不复制为产品事实；无条件 GraphQL 读取是明确的不符合项，检查应失败。

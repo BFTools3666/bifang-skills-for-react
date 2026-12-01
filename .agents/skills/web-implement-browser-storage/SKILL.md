@@ -34,4 +34,4 @@ description: 在已接入 React 的下游成员中，为真实本地功能实施
 
 ## 实现参考
 
-[Web认证存储适配与回归](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md) 演示精确raw、随机revision、锁内代次检查和写后核实。只在已选Web认证持久化范围应用，不能自动复制到Extension或扩张真实凭据持久化。
+Web 认证持久化使用精确 raw、随机 revision、锁内代次检查和写后核实。只在已选 Web 认证持久化范围应用，不能自动复制到Extension或扩张真实凭据持久化。

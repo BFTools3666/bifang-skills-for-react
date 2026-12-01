@@ -45,4 +45,4 @@ description: 在已接入 React 的下游成员中，把已授权服务的类型
 
 ## 历史协议参考（仅测试）
 
-按需参考 [账户组合的API与Mock](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/compositions/account-workspace/README.md)：原始请求快照、Header、REST/GraphQL解析、领域投影和内存服务分层。该历史 Mock 仅可用于隔离测试，不进入产品装配；模板协议仅属于已采用参考合同，真实接入仍逐操作核对。
+请求快照、Header、REST/GraphQL 解析、领域投影和内存服务按层分开。Mock 仅用于隔离测试，不进入产品装配；真实接入逐操作核对可信合同。

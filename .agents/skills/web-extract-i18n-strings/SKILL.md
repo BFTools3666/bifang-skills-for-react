@@ -32,4 +32,4 @@ description: 将 Tauri、React Web 或 Plasmo 的 React JSX/TSX 用户文案迁�
 
 ## 功能资源参考
 
-[当前应用资源](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/templates/application/wiring.md) 提供功能域文案与公开设置接线；项目身份继续来自BRAND，不把示例产品名称复制为身份事实。
+功能域文案与公开设置接线沿用成员当前的应用资源；项目身份继续来自 BRAND，不把示例产品名称复制为身份事实。

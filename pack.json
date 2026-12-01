@@ -102,6 +102,14 @@
       ]
     },
     {
+      "id": "react.list-page",
+      "keywords": ["列表页", "数据表格", "Mantine", "分页", "排序", "列偏好", "URL 恢复"],
+      "title": "共用 React 列表页模板",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-react-list-page/SKILL.md",
+      "requires": ["react.foundation"]
+    },
+    {
       "id": "react.browser-storage",
       "keywords": ["浏览器存储", "localStorage", "sessionStorage", "IndexedDB", "Cookie"],
       "title": "React 应用与浏览器存储",
