@@ -399,7 +399,7 @@ Service worker 的监听器必须按 Chrome 生命周期要求注册，进程内
 8. RxJS 首次接入至少覆盖有效/无效事件映射、单来源失败隔离、重试停止与取消、监听/连接数量和最后一个订阅退出后的 teardown。
 9. 使用 `share` 或 replay 时覆盖共享底层订阅、error/complete/refCount reset、晚订阅结果、缓冲边界与清理；多来源更新还要覆盖重复、乱序和旧版本拒绝。
 10. 事件投影至少证明 Query/Jotai 各自只有一个状态所有者；Extension 还要覆盖非法 sender/message、Port 断开、页面卸载和 service worker 重启后的重建。涉及后台行为或权限时进入完整候选验收并在真实 Chrome 和 Firefox 分别验证。
-11. 日常变更按工程规则只运行本次受影响的相关非空测试或相称最小替代检查；本次确实改变环境或受管接线时才运行 Harness `verify --root <Workspace> --project <ID>`，lint/typecheck 同样只按实际变化需要或明确请求追加。只有用户明确要求最终候选/完整验收，或产品、安全、权限、渠道存在真实候选硬要求时，才按 Harness 发布流程取得当次 E2E 选择，由 `release` 与 `build` 执行门禁和构建；候选需验证 client 只读 `APP_CONFIG`、日志符合脱敏边界，且 Release 产物不包含开发/测试 BaseURL、Token/continuation fixture 或敏感数据。真实服务、CORS、登录导航、浏览器与权限场景未执行时写为 `Unverified`。
+11. 日常变更按工程规则只运行本次受影响的相关非空测试或相称最小替代检查。本次确实改变环境或受管接线时才运行 Harness `verify --root <Workspace> --project <ID>`，lint/typecheck 同样只按实际变化需要或明确请求追加。最终候选或完整验收需要 E2E 时，按 Harness 表单确认适用检查，由 `release` 执行源码门禁。用户明确要求打包时，从已发布标签用 `build` 执行构建及已选制品 E2E。候选需验证 client 只读 `APP_CONFIG`、日志符合脱敏边界，且 Release 产物不包含开发或测试 BaseURL、Token/continuation fixture 或敏感数据。真实服务、CORS、登录导航、浏览器与权限场景未执行时写为 `Unverified`。
 
 新增认证与反馈测试覆盖：显式 setter 非法输入及旧响应/旧 handler 竞态、403 保留会话、错误观察器故障、Query 中间失败后成功不残留提示、最终失败重试上限、mutation 不重放、同语义并发清理权、未知异常去重、双语言以及 Web/Extension Router 的分类与恢复。真实 endpoint、浏览器 CORS/权限和最终候选验证仍由各自事件触发。
 
