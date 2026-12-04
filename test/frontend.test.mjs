@@ -65,10 +65,11 @@ test('initializeFrontend layers the shared React app under the host seed', t => 
   };
   write('seed/package.json', '{"name":"seed"}\n');
   write('seed/.env.dev', 'VITE_API_BASE_URL=\n');
+  write('seed/.env.test', 'VITE_API_BASE_URL=\r\n');
   write('seed/src/config/environment.ts', 'export {}\n');
   write('workspace/src/data/api/client/httpUi.test.tsx', 'host\n');
   const context = { root: path.join(dir, 'out'), identity, options: {},
-    backend: { serverMode: 'create', baseUrls: { dev: 'http://127.0.0.1:9000' } } };
+    backend: { serverMode: 'create', baseUrls: { dev: 'http://127.0.0.1:9000', test: 'http://127.0.0.1:9001' } } };
   fs.mkdirSync(context.root);
   const { member } = initializeFrontend(context, 'web', 'VITE', host);
 
@@ -81,6 +82,7 @@ test('initializeFrontend layers the shared React app under the host seed', t => 
   assert.equal(copied('src/data/api/client/httpUi.test.tsx'), 'host\n');
   assert.match(copied('src/data/api/client/httpRuntime.ts'), /fetch: requestGoTransport,/u);
   assert.equal(copied('.env.dev'), 'VITE_API_BASE_URL=http://127.0.0.1:9000\n');
+  assert.equal(copied('.env.test'), 'VITE_API_BASE_URL=http://127.0.0.1:9001\r\n');
 
   write('seed/src/theme/designTokens.ts', 'duplicate\n');
   context.root = path.join(dir, 'again');

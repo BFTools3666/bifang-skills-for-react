@@ -42,7 +42,7 @@ function copyLayer(layer, member, assets, seed = false) {
     else if (index === 0) cpSync(source, member, { recursive: true, errorOnExist: true, force: false });
     else cpSync(source, member, { recursive: true, filter: (from, to) => {
       if (lstatSync(from).isFile() && lstatSync(to, { throwIfNoEntry: false })) {
-        throw new Error('宿主种子与共用 React 层重名：' + path.relative(source, from));
+        throw new Error('宿主种子与共用 React 层重名：' + path.relative(source, from).split(path.sep).join('/'));
       }
       return true;
     } });
@@ -69,8 +69,11 @@ export function initializeFrontend({ root, identity, options, backend }, host, p
     const file = path.join(member, '.env.' + profile);
     const key = prefix + '_API_BASE_URL=';
     const source = readFileSync(file, 'utf8');
-    if (!source.split('\n').includes(key)) throw new Error('环境模板缺少 ' + key);
-    writeFileSync(file, source.replace(key + '\n', () => key + url + '\n'));
+    const parts = source.split(/(\r?\n)/u);
+    const index = parts.indexOf(key);
+    if (index < 0) throw new Error('环境模板缺少 ' + key);
+    parts[index] = key + url;
+    writeFileSync(file, parts.join(''));
   }
 
   const manifest = readJson(member, 'package.json');
@@ -153,10 +156,11 @@ export function renderFrontendBackend(root, host, prefix, markers, baseUrls) {
   return stages.filter(stage => baseUrls[stage]).map(stage => {
     const file = path.join(member, '.env.' + stage);
     const before = lstatSync(file, { throwIfNoEntry: false })?.isFile() ? readFileSync(file, 'utf8') : '';
-    const lines = before ? before.replace(/\n$/u, '').split('\n') : [];
+    const newline = before.match(/\r?\n/u)?.[0] ?? '\n';
+    const lines = before ? before.replace(/\r?\n$/u, '').split(/\r?\n/u) : [];
     const index = lines.findIndex(entry => entry.startsWith(envKey(prefix)));
     if (index === -1) lines.push(envKey(prefix) + baseUrls[stage]);
     else lines[index] = envKey(prefix) + baseUrls[stage];
-    return { path: (relative ? relative + '/' : '') + '.env.' + stage, content: lines.join('\n') + '\n' };
+    return { path: (relative ? relative + '/' : '') + '.env.' + stage, content: lines.join(newline) + newline };
   });
 }
