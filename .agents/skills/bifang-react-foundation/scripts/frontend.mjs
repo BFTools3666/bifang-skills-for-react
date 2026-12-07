@@ -55,18 +55,16 @@ export function initializeFrontend({ root, identity, options, backend }, host, p
   const id = identity.projectId + '_' + host;
   const member = path.join(root, id);
   copyLayer('seed', member, assets, true);
-  if (serverMode === 'none') copyLayer('local', member, assets);
-  const isGoWorkspaceBackend = serverMode === 'create'
-    && (backend?.adapterId === undefined || backend.adapterId === 'go-server.adapter');
-  if (isGoWorkspaceBackend) {
-    copyLayer('workspace', member, assets);
-    const runtime = path.join(member, 'src/data/api/client/httpRuntime.ts');
-    const text = readFileSync(runtime, 'utf8');
-    const anchor = 'client ??= createHttpClient({';
-    if (text.split(anchor).length !== 2) throw new Error('HTTP 模板接线点变化');
-    writeFileSync(runtime, 'import { requestGoTransport } from "./goTransport"\n' +
-      text.replace(anchor, anchor + '\n    fetch: requestGoTransport,'));
+  if (serverMode === 'none') {
+    copyLayer('local', member, assets);
+    const schema = path.join(member, 'src/config/environment.schema.ts');
+    const flag = 'const REMOTE_API_REQUIRED = true\n';
+    const text = readFileSync(schema, 'utf8');
+    if (text.split(flag).length !== 2) throw new Error('环境配置模板接线点变化');
+    writeFileSync(schema, text.replace(flag, 'const REMOTE_API_REQUIRED = false\n'));
   }
+  // 自建 Go/Rust 服务与默认 client 共用同一 HTTP 合同，只补中性健康读取。
+  if (serverMode === 'create') copyLayer('workspace', member, assets);
   for (const [profile, url] of Object.entries(baseUrls)) {
     const file = path.join(member, '.env.' + profile);
     const key = prefix + '_API_BASE_URL=';

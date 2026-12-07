@@ -2,7 +2,7 @@
 
 API 与 Cookie、LocalStorage、SessionStorage、Memory、IndexedDB 的访问统一归入本目录，详细规则见 [共用 React 数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) §1.1–1.3。
 
-- `api/client/`：Ky HTTP、认证与错误边界；Token/continuation 默认留在当前 client 的上下文内存；仅明确选择 Web 身份认证持久化方案时由 feature 按根规范的范围例外持久化会话凭据，continuation 不适用。
+- `api/client/`：Ky HTTP、`Authorization: Bearer`、`X-Lang`、逐请求 `X-Request-Id` 与 RFC 9457 错误边界；Token 默认留在当前 client 的上下文内存；仅明确选择 Web 身份认证持久化方案时由 feature 按根规范的范围例外持久化会话凭据。
 - `api/<domain>/`：按真实业务域组织类型、REST 主交互与真实响应校验。
 - `api/graphql/`：真实 Schema 出现后仅放列表、其他带业务查询条件的 GET 类读取及生成文档；初始化不生成该目录或假端点。
 - `storage/`：浏览器存储访问与领域持久化；各机制保持独立生命周期。

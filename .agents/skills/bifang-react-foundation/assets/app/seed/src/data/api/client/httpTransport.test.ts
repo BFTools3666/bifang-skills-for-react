@@ -42,11 +42,7 @@ describe("default Ky transport", () => {
   /** 验证真实 Ky dispatch 保持原始 Response、受控 URL、动态 header 与禁用 redirect。 */
   test("preserves response bodies and the controlled request context", async () => {
     const response = apiResponse(200, {
-      body: JSON.stringify({ items: [1] }),
-      headers: {
-        [HTTP_HEADERS.authToken]: "server-token",
-        [HTTP_HEADERS.continuation]: "server-continuation"
-      }
+      body: JSON.stringify({ items: [1] })
     })
     const wireFetch = vi
       .spyOn(globalThis, "fetch")
@@ -58,20 +54,21 @@ describe("default Ky transport", () => {
       unauthorizedHandler: { handleUnauthorized: vi.fn() }
     })
     const result = await client.request("items", {
-      headers: { [HTTP_HEADERS.authToken]: "caller-token" }
+      headers: { [HTTP_HEADERS.authorization]: "Bearer caller-token" }
     })
     expect(result).toBe(response)
     expect(await result.json()).toEqual({ items: [1] })
+    client.setAuthToken("session-token")
     await client.request("items")
     const first = wireFetch.mock.calls[0]?.[0] as Request
     const next = wireFetch.mock.calls[1]?.[0] as Request
     expect(first).toBeInstanceOf(Request)
     expect(first.url).toBe("https://api.example.com/v1/items")
     expect(first.redirect).toBe("error")
-    expect(first.headers.get(HTTP_HEADERS.language)).toBe("zh")
-    expect(first.headers.has(HTTP_HEADERS.authToken)).toBe(false)
-    expect(next.headers.get(HTTP_HEADERS.authToken)).toBe("server-token")
-    expect(next.headers.get(HTTP_HEADERS.continuation)).toBe("server-continuation")
+    expect(first.headers.get(HTTP_HEADERS.language)).toBe("zh-CN")
+    expect(first.headers.has(HTTP_HEADERS.authorization)).toBe(false)
+    expect(first.headers.get(HTTP_HEADERS.requestId)).not.toBe(next.headers.get(HTTP_HEADERS.requestId))
+    expect(next.headers.get(HTTP_HEADERS.authorization)).toBe("Bearer session-token")
   })
 
   for (const status of [401, 429, 503]) {

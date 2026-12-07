@@ -1,10 +1,10 @@
 import type { AppConfig } from "../../../config/environment.schema"
 
-/** 说明 HTTP_HEADERS 的稳定结构与职责边界。 */
+/** 受管 client 独占写入的标准请求头：RFC 6750 Bearer 凭据、BCP 47 语言与逐请求追踪 ID。 */
 export const HTTP_HEADERS = {
-  continuation: "X-Http-Request",
+  authorization: "Authorization",
   language: "X-Lang",
-  authToken: "X-AUTH-TOKEN"
+  requestId: "X-Request-Id"
 } as const
 
 /** 说明 ApiErrorKind 的稳定结构与职责边界。 */
@@ -18,6 +18,8 @@ export interface ApiErrorOptions {
   message: string
   retryable: boolean
   status?: number
+  /** RFC 9457 Problem Details 的 request_id，便于把界面错误关联到服务日志。 */
+  requestId?: string
   cause?: unknown
   ignoreGlobalFeedback?: boolean
 }
@@ -28,6 +30,7 @@ export class ApiError extends Error {
   readonly code: string
   readonly retryable: boolean
   readonly status: number | undefined
+  readonly requestId: string | undefined
   readonly ignoreGlobalFeedback: boolean
 
   /** 说明当前方法的稳定职责与行为边界。 */
@@ -38,6 +41,7 @@ export class ApiError extends Error {
     this.code = options.code
     this.retryable = options.retryable
     this.status = options.status
+    this.requestId = options.requestId
     this.ignoreGlobalFeedback = options.ignoreGlobalFeedback ?? false
   }
 }
@@ -65,11 +69,6 @@ export interface LoginRedirectOptions {
   navigate(url: string): void | Promise<void>
 }
 
-/** 说明 CredentialExtractor 的稳定结构与职责边界。 */
-export type CredentialExtractor = (
-  response: Response
-) => string | null | undefined | Promise<string | null | undefined>
-
 /** 说明 FetchLike 的稳定结构与职责边界。 */
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
 
@@ -85,7 +84,8 @@ export interface HttpClientOptions {
   config?: Pick<Readonly<AppConfig>, "apiBaseUrl" | "requestTimeoutMs">
   fetch?: FetchLike
   getLanguage?: () => string
-  extractAuthToken?: CredentialExtractor
+  /** 逐请求追踪 ID 生成器；默认 crypto.randomUUID。 */
+  createRequestId?: () => string
   logger?: HttpLogger
   now?: () => number
   interceptors?: HttpInterceptors

@@ -17,15 +17,15 @@
 
 所有请求/响应、GraphQL variables 与 Mock 示例使用最小虚构或脱敏数据。已提供合同中的真实 Token、Cookie、密码、个人数据、秘密环境值和本地源码路径也不得原样导出；保留字段、类型与协议语义，用符合约束的虚构值替换。本次授权的公开服务地址按下文地址规则记录。根据类型构造的报文标为说明示例，没有执行网络请求不能标为实测。
 
-登录不能只导出页面需要的用户信息：采用 Token 认证时，在响应体完整保留访问令牌及已定义的刷新令牌、token type、过期秒数、账号和服务 envelope；Cookie 会话则按实际合同说明 Cookie，不机械添加 Token。提供的服务规定 Authorization: Bearer 时，不能沿用客户端默认 X-AUTH-TOKEN；单次请求追踪与跨请求 continuation 也不能互换。
+登录不能只导出页面需要的用户信息：采用 Token 认证时，在响应体完整保留访问令牌及已定义的刷新令牌、token type、过期秒数和账号字段；Cookie 会话则按实际合同说明 Cookie，不机械添加 Token。访问凭据按 `Authorization: Bearer` 记录，单次请求追踪 `X-Request-Id` 每次新建，不作为跨请求状态。
 
 ## 通用 HTTP 信息的位置
 
 先读取 [共用 React 数据访问规范](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md) §3.2.1“已选服务的通用 HTTP 合同”，核对已采用服务的方向与实际序列化。请求语言 `X-Lang`、单次追踪 `X-Request-Id`、受保护请求的 `Authorization: Bearer` 必须通过 HTTP Header 携带；不把它们塞进请求 JSON、URL 或领域参数表。Header 名大小写不敏感，导出保持服务正式拼写；RequestID 不是额外业务字段。公开认证操作不带旧访问凭据。有 JSON 请求体才按合同设置 Content-Type。
 
-响应方向单独核对：X-Request-Id、Content-Language、Vary、Content-Type 属于响应 Header；服务 REST JSON 合同已定义的 request_id 仍保留，与请求追踪关联。登录/刷新 TokenPair 仍在 data.token，refresh_token 仍按刷新合同放请求 JSON；不能因“鉴权走 Header”而删除这些业务字段。GraphQL 按自身 data/errors[] 合同，不自动添加 REST envelope 或 JSON request_id。响应 Header 信息可在现有“响应体”项内说明，不新增第七个顶层栏目，也不误列为请求头。
+响应方向单独核对：X-Request-Id、Content-Language、Vary、Content-Type、Link、Location、Retry-After、WWW-Authenticate 属于响应 Header。成功响应是资源本身，失败是 RFC 9457 `application/problem+json`，其 `request_id` 与请求追踪关联。登录/刷新 TokenPair 按服务合同位于响应 JSON，refresh_token 按刷新合同放请求 JSON；不能因“鉴权走 Header”而删除这些业务字段。GraphQL 按自身 data/errors[] 合同，错误 `extensions` 携带 code 与 request_id。响应 Header 信息可在现有“响应体”项内说明，不新增第七个顶层栏目，也不误列为请求头。
 
-通用模型按实际采用的服务展开：成功单对象/空结果/数据集/分页、统一异常、稳定错误码、字符串 ID、Unix 秒、nullable、页码/条数/排序及原始到内部字段映射。没有列表操作也保留服务已定义的分页模型；其他服务采用不同合同则据实调整。每个接口和通用模型都保持 JSON 加字段表，不将客户端 ApiError、MockCredential 或映射后的分页对象冒充 wire 报文。
+通用模型按实际采用的服务展开：成功资源/201/204、页码与游标分页、Problem Details、稳定错误码、字符串 ID、Unix 秒、nullable、页码/条数/排序及原始到内部字段映射。没有列表操作也保留服务已定义的分页模型；其他服务采用不同合同则据实调整。每个接口和通用模型都保持 JSON 加字段表，不将客户端 ApiError、MockCredential 或映射后的分页对象冒充 wire 报文。
 
 ### REST 文档格式
 
@@ -100,10 +100,10 @@ REST/RESTful 最终以纯 Markdown（`.md`）导出。每个接口只按以下�
 
 当当前代码或已选服务定义了通用模型，独立生成 `api/common.md`，不要因为暂时没有列表接口而漏掉固定分页合同，也不要为模型创造 endpoint。它是模型文档，不套用六项接口模板，不拼入 REST 正文。
 
-- 通用成功封装、空结果、数据集、分页数据集及错误分别给合法 JSON 与相同六列字段表；按已选服务实际字段说明判别字段、父节点、追踪标识（如 request_id）、错误集合与稳定错误码、缺省/可空、计数、页码起点和时间单位；不存在的字段不新增。已有错误码表补充状态及触发条件，不能靠翻译后的 message 判断业务分支。
+- 页码分页、游标分页及 Problem Details（含 422 `errors[]`）分别给合法 JSON 与相同六列字段表；按已选服务实际字段说明判别字段、父节点、追踪标识（如 request_id）、错误集合与稳定错误码、缺省/可空、计数、页码起点和时间单位；不存在的字段不新增。已有错误码表补充状态及触发条件，不能靠翻译后的 message 判断业务分支。
 - 分页说明原始请求参数与默认/上限、排序白名单和响应嵌套。客户端分页映射只有影响业务含义时才在业务描述中用业务术语解释；REST 响应体保留服务端原始模型。
-- 每个接口在请求体/响应体内展开适用的完整报文和字段表，尤其采用 Token 认证时的登录令牌、已定义统一异常，以及采用 model:empty 时的空结果；不能只写“见通用模型”或用链接代替 JSON。未采用的分页模型标为“服务固定契约，暂无业务 endpoint”，不声称已有列表功能。
-- API 元数据统一登记业务接口、通用模型与协议补充；客户端编排归业务描述。统一模型只是已选服务的合同，不把某服务的 Bearer、envelope 或分页字段变成所有项目默认值。
+- 每个接口在请求体/响应体内展开适用的完整报文和字段表，尤其采用 Token 认证时的登录令牌、已定义统一异常，以及 204 无响应体的操作；不能只写“见通用模型”或用链接代替 JSON。未采用的分页模型标为“服务固定契约，暂无业务 endpoint”，不声称已有列表功能。
+- API 元数据统一登记业务接口、通用模型与协议补充；客户端编排归业务描述。统一模型只是已选服务的合同，其他外部服务的不同协议据实记录，不套用该模型。
 
 ### GraphQL 文档格式
 

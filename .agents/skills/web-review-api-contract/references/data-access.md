@@ -83,15 +83,15 @@ GraphQL 仅用于上表中的 Query；其余请求全部使用 RESTful，不新�
 Dexie 只封装 IndexedDB，不能替换 Cookie、LocalStorage 或 SessionStorage，也不自动把它们迁入数据库。当前已有同步偏好访问不需要额外存储库；不为统一接口引入会隐藏后端或生命周期变化的透明 fallback。IndexedDB 是默认采用 Dexie 的场景；只有确需更薄的原生 Promise 封装且不需要 Dexie 查询/迁移能力时，才评估 `idb` 并记录具体理由。
 
 - 现有语言、外观、分页键和 payload 保持不变；所有存储读入仍是未知数据，领域边界负责版本/形状校验。浏览器拒绝访问、损坏内容与容量失败不能阻断非关键偏好交互；持久写入失败不得报告“已保存”。
-- HTTP Token/continuation 默认仍只保存在 `data/api/client/` 的单个会话闭包，不因为归类到数据层而复制到通用 Memory 仓库，更不能写入 Cookie、LocalStorage、SessionStorage 或 IndexedDB。真实 HttpOnly Cookie 认证属于另行确认的服务端认证契约，不是把当前 Token 持久化。
+- HTTP Token 默认仍只保存在 `data/api/client/` 的单个会话闭包，不因为归类到数据层而复制到通用 Memory 仓库，更不能写入 Cookie、LocalStorage、SessionStorage 或 IndexedDB。真实 HttpOnly Cookie 认证属于另行确认的服务端认证契约，不是把当前 Token 持久化。
 - Dexie 依赖只在真实 IndexedDB 消费者出现时声明并固定 lockfile；初始化不生成空表、离线队列、Cookie 策略或占位 repository。迁移需覆盖升级失败/事务回滚、blocked/versionchange、多连接与数据 scope 清理；本地结构化数据不自动成为服务器 Query 缓存的第二权威。
 - Extension service worker 没有 Window/DOM，不能使用 Web Storage 或 `document.cookie`；IndexedDB/Memory 的可用性和生命周期按实际上下文核对。跨上下文或浏览器同步使用受控 `chrome.storage`/消息 adapter，权限和 Chrome/Firefox 差异仍需对应评审，统一目录不授予权限。
 
 ### 1.3.1 Web 身份认证凭据持久化例外
 
-仅 `projectType=web` 且已明确选择身份认证及 LocalStorage 凭据方案时，按已确认需求将服务端会话凭据写入 LocalStorage。由认证 feature 经 `src/data/storage/` 维护版本化、项目/服务/环境隔离的必要记录，并恢复到受管 client；默认基础 client、未选择持久化方案的 Web 和 Extension 不启用此行为，continuation 始终只留内存。此段是上文 Token 默认禁持久化规则的限定例外。
+仅 `projectType=web` 且已明确选择身份认证及 LocalStorage 凭据方案时，按已确认需求将服务端会话凭据写入 LocalStorage。由认证 feature 经 `src/data/storage/` 维护版本化、项目/服务/环境隔离的必要记录，并恢复到受管 client；默认基础 client、未选择持久化方案的 Web 和 Extension 不启用此行为。此段是上文 Token 默认禁持久化规则的限定例外。
 
-使用已确认的认证会话合同，规则见 [身份认证领域规则](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-implement-auth-session/references/identity.md)。唯一所有者负责写入/删除失败、轮换、跨标签页和恢复。用户/权限不持久化；密码、验证码和 continuation 不写入记录。普通业务 403 保留会话；凭据校验错误与无响应网络失败分别按已确认策略处理。仅实际选择并装配此方案时生效，初始化和模板分发不授予持久化能力。
+使用已确认的认证会话合同，规则见 [身份认证领域规则](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-implement-auth-session/references/identity.md)。唯一所有者负责写入/删除失败、轮换、跨标签页和恢复。用户/权限不持久化；密码和验证码不写入记录。普通业务 403 保留会话；凭据校验错误与无响应网络失败分别按已确认策略处理。仅实际选择并装配此方案时生效，初始化和模板分发不授予持久化能力。
 
 已采用的 Mock 会话如需跨刷新恢复，只按此例外与认证会话合同保存最小演示引用，不保存原始 TokenPair，并说明服务重置后的恢复边界；这不授予真实凭据或额外持久化权限，不能凭演示引用重建用户或权限。
 
@@ -100,7 +100,7 @@ Dexie 只封装 IndexedDB，不能替换 Cookie、LocalStorage 或 SessionStorag
 - TanStack Query 负责有明确完成时刻的远端服务器状态、缓存、失效和瞬态重试；HTTP client 只负责传输、请求上下文、认证交接、协议错误与取消，不把同一份服务器数据复制进 Jotai、sessionStorage 或分页 hook。
 - RxJS 只编排瞬时事件和来源生命周期，不成为服务器缓存、客户端状态库、持久事件日志或 Chrome 跨上下文传输层。当前状态仍分别归 TanStack Query、Jotai 或局部 React 状态所有。
 - 默认 API base URL 与请求超时来自冻结的 `APP_CONFIG.apiBaseUrl` 和 `APP_CONFIG.requestTimeoutMs`；业务代码只能通过类型化的 service/feature 边界发起请求，不能直接读环境变量，也不能从用户输入、远端配置或任意字符串选择完整 URL。多基地址在项目运行配置的基础上使用受控 target 联合类型和只读 registry。
-- Token、Cookie、continuation、API 错误体、GraphQL 响应和 SSE 事件都属于边界数据。进入业务状态前校验未知响应；只通过统一 logger 记录允许的状态、耗时、稳定错误码与清理后路径，不记录 header、body、Token、continuation、variables 或原始事件载荷。
+- Token、Cookie、API 错误体、GraphQL 响应和 SSE 事件都属于边界数据。进入业务状态前校验未知响应；只通过统一 logger 记录允许的状态、耗时、稳定错误码与清理后路径，不记录 header、body、Token、variables 或原始事件载荷。
 - 将 `AbortSignal` 从 TanStack Query 或组件生命周期传到底层传输；页面卸载、参数变化或显式取消后，不继续更新失效 UI。
 - Web 在真实 endpoint 落地前确认 CORS、credentials、CSP、BaseURL 与部署环境变量；浏览器环境变量不是秘密存储。Extension 的公开 BaseURL 也不会自动获得跨域权限。
 - Extension 对每个跨域服务只申请真实使用的最小 `host_permissions`，并覆盖未授权/被撤销路径。本知识基线本身不新增任何 `permissions`、`host_permissions`、background 或 content script。
@@ -178,7 +178,7 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 
 ## 3. HTTP、认证与 REST/OpenAPI
 
-可选基础服务的 Bearer 鉴权、请求追踪、响应 envelope 与 GraphQL 语义须按该服务的实际合同另行确认；合同存在不表示现有 client 已接通，也不替换本文的默认工程规则。
+基础 client 已按 §3.2.1 的标准合同直接对接 Go/Rust Server；具体 endpoint、业务错误码与 GraphQL 语义仍按该服务的实际合同确认。
 
 ### 3.1 生成的 Ky HTTP 基础
 
@@ -201,52 +201,51 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 3. 按环境和远端服务逐项完成迁移；尚未配置的远端 API 明确显示未就绪，不提供业务模拟数据，报告剩余范围。本地实现继续真实运行，不纳入 Mock 迁移。已接入服务移除运行路径中的 Mock 分支和业务 fixture；网络、超时、401/403、协议或服务端错误正常进入统一失败反馈，禁止失败后自动回落 Mock。测试专用 fixture 继续隔离在测试中。
 4. 配置变更按冻结 `APP_CONFIG` 的加载方式重新启动；切换时取消相关旧请求并清理对应 Mock Query 缓存，避免样例数据残留或迟到响应覆盖真实结果。测试至少证明真实请求成功及最高风险失败不回落 Mock；真实服务、CORS、权限或浏览器未验证时如实报告，不把 Mock 测试写成联网通过。
 
-取消与超时覆盖 Fetch、异步 credential extractor 及 401 handler 等待阶段。即使 adapter 不响应 AbortSignal 或 extractor 挂起，外层 request 也必须及时以首次终止原因拒绝，清理计时器与监听器；迟到的成功或失败均不更新 Token/continuation。它不能强制停止任意自定义提取器内部副作用，提取器仍应只负责读取并返回结果。
+取消与超时覆盖 Fetch、Problem Details 读取及 401 handler 等待阶段。即使 adapter 不响应 AbortSignal，外层 request 也必须及时以首次终止原因拒绝，清理计时器与监听器；迟到的成功或失败均不更新 Token。
 
 模块职责保持明确：
 
-- 请求拦截：受控相对路径、标准 Header 编码、动态语言与当前会话；移除调用方伪造的三个标准 header。非法 header 归一为不可重试的 `invalid_request_headers`，不发送网络请求。
-- 响应拦截：校验实际响应边界，只有可信 2xx 自动提取并原子提交 continuation/Token，先校验两项再更新状态；保留原始 Response/body。
+- 请求拦截：受控相对路径、标准 Header 编码、动态语言、逐请求追踪 ID 与当前会话；移除调用方伪造的三个标准 header。非法 header 归一为不可重试的 `invalid_request_headers`，不发送网络请求。
+- 响应拦截：校验实际响应边界并保留原始 Response/body；不从响应 Header 自动提取凭据，失败响应只按 RFC 9457 读取有界的 `code`、`detail` 与 `request_id`。
 - 错误拦截：统一 `ApiError`、401 single-flight 与安全日志；`interceptors.onError` 只同步投影客户端反馈，不接管认证、重放或异步副作用。观察器抛错/误传异步拒绝只记录 `http.error_interceptor_failed`，不延长请求或替换原错误。
-- 请求上下文与会话：语言、continuation、Token、单调 dispatch sequence 和 Token revision；不依赖 React route。
+- 请求上下文与会话：语言、Token 与 Token revision；不依赖 React route。
 - `UnauthorizedHandler`：运行时默认呈现认证失效；真实登录存在后，组合层通过 `configureUnauthorizedHandler` 注入受控导航。client 不导入 Router、`window.location` 或 Chrome 导航 API。
 - UI 组合层：`httpErrors` 只输出固定本地化键、分类和恢复能力，`HttpErrorView` 处理局部/路由失败，根 Provider 的 `HttpFeedback` 处理直接请求和最终 Query/mutation 失败。
 - API 领域模块：拥有类型化真实远端数据函数及路径、方法、输入/输出校验、外部分页映射和业务语义；feature 只消费该边界。本地业务逻辑与真实存储访问按前述分工实现，不伪装成未接入的远端 API。
 
-### 3.2 现有基础 client 的三个请求头与语言
+### 3.2 基础 client 的三个请求头与语言
 
 每次真正 dispatch 时动态读取上下文，只有值通过校验且非空时才设置 header：
 
-| 请求头           | 请求值来源                                     | 成功响应处理                                                                                                        | 存储边界                                                                          |
-| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `X-Http-Request` | 当前内存中的服务端 continuation/correlation 值 | 只从同一受控 API 边界的 2xx 响应提取并供后续请求携带；它不是客户端生成或复用的每请求唯一 request-id                 | 当前执行上下文内存；不写 Storage、环境或默认日志                                  |
-| `X-Lang`         | 每次 dispatch 动态读取的规范化当前语言         | 不以任意响应值静默改写用户偏好；若响应内容随语言变化，Query key 必须包含语言                                        | 项目命名空间 localStorage，只保存支持的语言标识                                   |
-| `X-AUTH-TOKEN`   | 当前 Token revision 的内存值                   | 默认从同名 header 提取；真实协议可注入异步 `extractAuthToken(response.clone())`，但必须保留相同信任、并发和存储规则 | 当前执行上下文内存；默认禁止 local/sessionStorage 与 env，Web 身份认证例外见 §1.3 |
+| 请求头          | 请求值来源                                              | 存储边界                                                                          |
+| --------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `Authorization` | 当前 Token revision 的内存值，格式 `Bearer <access_token>` | 当前执行上下文内存；默认禁止 local/sessionStorage 与 env，Web 身份认证例外见 §1.3 |
+| `X-Lang`        | 每次 dispatch 动态读取的当前语言，按 BCP 47 发送 `zh-CN`/`en-US` | 项目命名空间 localStorage，只保存支持的语言标识                                   |
+| `X-Request-Id`  | 每次 dispatch 新建（默认 `crypto.randomUUID()`），可注入 `createRequestId` | 不持久化、不复用，不作为幂等键、会话版本或权限证据                                |
 
-语言偏好以 `<project-id>:language:v1` 保存当前支持的 `en|zh`。读取顺序是：项目命名空间下可识别的 localStorage 值、规范化浏览器语言、回退为英文。非法/未知语言、Storage 异常或浏览器拒绝访问时回退且不阻断应用；i18next 的真实语言变化同步更新该偏好，下一次请求才读取新值。不得把语言存储与认证 Token 混在同一个对象中。
+语言偏好以 `<project-id>:language:v1` 保存当前支持的 `en|zh`。读取顺序是：项目命名空间下可识别的 localStorage 值、规范化浏览器语言、回退为英文。非法/未知语言、Storage 异常或浏览器拒绝访问时回退且不阻断应用；i18next 的真实语言变化同步更新该偏好，下一次请求才读取新值。若响应内容随语言变化，Query key 必须包含语言。不得把语言存储与认证 Token 混在同一个对象中。
 
-client 会先移除调用方伪造的三个标准 header，再根据当前受控状态写入。自动更新只来自同一受控 API 边界的 2xx 响应；真实认证协议确认登录成功后也可调用 `applicationHttp.setAuthToken(token)` 显式建立会话。每次 dispatch 分配单调 sequence，并让 Token 更新/显式登录产生新的 revision；迟到的旧响应不得覆盖较新值，迟到的旧 401 也不得清理新 revision。响应 header 与自定义 Token 提取结果按不可信有界字符串校验，并验证浏览器 Headers 编码；不把 `Response`、body 或全量 headers 保存进状态。
-
-显式 setter 要求非空、有界、无控制字符且可编码的字符串；非法输入在改变状态前拒绝，不泄漏值或原始编码异常。合法 setter 清理旧 continuation、提高 revision/sequence 门槛并重置认证失效 latch，下一请求自动携带新 Token。登录响应若在 body，先按真实 Schema 校验，再调用 setter；或由只读 `extractAuthToken(response.clone())` 返回已校验值。提取器不得消费原始 body、写 Storage、导航或自行修改会话。登出调用 `clearSession()`；真实认证 feature 同时取消旧 scope 请求并移除其私有 Query cache，不能只清 Token 而保留旧用户数据。
+client 先移除调用方伪造的三个标准 header，再根据当前受控状态写入。凭据只通过 `applicationHttp.setAuthToken(token)` 显式建立：登录或刷新结果按真实 Schema 校验 JSON 后再调用 setter，client 不从响应 Header 提取 Token。setter 要求非空、有界、无控制字符且可编码的字符串；非法输入在改变状态前拒绝，不泄漏值或原始编码异常。合法 setter 提高 revision 并重置认证失效 latch，下一请求自动携带新 Token；迟到的旧 401 不得清理新 revision。登出调用 `clearSession()`；真实认证 feature 同时取消旧 scope 请求并移除其私有 Query cache，不能只清 Token 而保留旧用户数据。
 
 ### 3.2.1 已选服务的通用 HTTP 合同
 
-调用和文档先分清请求 Header、请求业务参数、响应 Header 与响应 JSON。已采用基础服务的合同按下表采用；Header 名大小写不敏感，文档统一使用下列拼写，不另造 `RequestID`、`X-LANG` 等业务字段。
+Go Server 与 Rust Server 采用同一套标准合同，基础 client 直接对接，不需要服务专用适配。Header 名大小写不敏感，文档统一使用下列拼写。
 
-| 信息     | 请求位置                                                              | 响应位置及处理                                                                              |
-| -------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 语言     | `X-Lang: en/zh`；客户端每次按当前语言设置                             | `Content-Language` 与 `Vary` 属于响应 Header；不改写语言偏好                                |
-| 单次追踪 | 每次 dispatch 新建 `X-Request-Id`，只放请求 Header                    | 同名响应 Header 回显；REST 成功/错误 JSON 保留 `request_id`，与本次请求关联                 |
-| 访问凭据 | 仅受保护请求使用 `Authorization: Bearer <access_token>`               | 登录/刷新结果仍从 JSON `data.token` 读取并校验 TokenPair，不假定响应有 Authorization Header |
-| 内容类型 | 有 JSON 请求体时设置 `Content-Type: application/json`；无体不机械添加 | 响应 Content-Type 按实际内容类型；纯文本探针不伪造 JSON                                     |
+| 信息     | 请求位置                                                              | 响应位置及处理                                                                    |
+| -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 语言     | `X-Lang`（BCP 47），服务回退 `Accept-Language` 与 query                | `Content-Language` 与 `Vary`；不改写语言偏好                                       |
+| 单次追踪 | 每次 dispatch 新建 `X-Request-Id`                                      | 同名响应 Header 回显；错误 Problem 的 `request_id` 与之一致                         |
+| 访问凭据 | 仅受保护请求使用 `Authorization: Bearer <access_token>`                 | 401 带 `WWW-Authenticate: Bearer`；登录/刷新结果从 JSON 读取并校验 TokenPair        |
+| 内容类型 | 有 JSON 请求体时设置 `Content-Type: application/json`；无体不机械添加 | 成功为 `application/json`，失败为 `application/problem+json`                        |
 
-采用这套服务时，语言、请求追踪与访问鉴权通过 Header 携带，不重复序列化到业务 body、路径或 query。服务允许 X-Lang、X-Request-Id 省略并自行回退/生成，不代表客户端不发送；服务原有 Accept-Language 或 query 语言回退保持来源事实。公开登录、注册、验证码、找回和匿名刷新隔离旧访问凭据及受保护会话的 401 副作用。刷新操作的 `refresh_token` 按合同在请求 JSON 中提交，不与访问鉴权混淆；本规则不自动启用刷新或重放。
+成功响应直接返回资源本身，不再包裹 envelope：200 返回资源，创建返回 201（可带 `Location`），无返回内容返回 204 且没有 body。列表支持两种模式，`items` 永不为 null，`page_size` 默认 20、上限 100，排序使用 AIP-132 `order_by`（如 `created_at desc,name`）并按服务白名单校验：
 
-基础 client 的 §3.2 仍是现有 X-AUTH-TOKEN / X-Http-Request 协议。接入 Bearer 服务须实施明确的服务专用请求适配和公开请求隔离，不能只设置 BaseURL、换 Token extractor 或把 continuation 重命名为 RequestID。单次 RequestID 不持久化、不复用于后续请求、不作为幂等键、会话版本或权限证据；迟到响应不能污染当前追踪或会话。
+- 页码：`?page=1&page_size=20` → `{items, page, page_size, total_size, total_pages}`，`Link`（RFC 8288）给出 first/prev/next/last。
+- 游标：`?page_size=20&page_token=…` → `{items, page_size, next_page_token?}`，没有下一页时省略 `next_page_token`，`Link` 只给 next。`page_token` 不透明，客户端不解析也不拼装。
 
-以下 envelope、JSON request_id、异常与分页仅适用于已选基础服务的 REST JSON 合同；GraphQL 沿用自身 data/errors[] 与 extensions.code，不额外注入这些字段。统一 REST 响应按原始模型记录：单对象 `{model,data,request_id}`、HTTP 200 的 `{model:"empty",request_id}`、数据集 `data.set` 和分页 `grid.result`。以 go-server 的 [响应包实现](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/assets/go-service/internal/pkg/response/response.go) 为基准，分页保留 `page:{current,size,total}` 与 `result:{model,datas,total,request_id}`；没有 page.model、page.total_page 或顶层 request_id，两处 total 一致；请求 current 从 1 开始、size 默认 10 上限 200、order 默认 desc、order_by 按模型白名单。域 API 显式映射内部 page/pageSize/items/total，内部默认 20 不静默改成服务默认 10。尚无列表 endpoint 时仍记录固定模型，不伪造列表功能。
+失败统一为 RFC 9457 `application/problem+json`：`{type, title, status, detail, instance, code, request_id, errors?}`。`code` 是稳定的 snake_case 错误码（`bad_request`、`unauthorized`、`forbidden`、`not_found`、`route_not_found`、`method_not_allowed`、`conflict`、`payload_too_large`、`unsupported_media_type`、`unprocessable_content`、`validation_failed`、`too_many_requests`、`internal_error`、`service_unavailable`，以及业务码）；按 `code` 和状态处理，不匹配本地化的 `detail`。422 `validation_failed` 的 `errors[]` 为 `{pointer, code, detail}`，`pointer` 是 RFC 6901 JSON Pointer，用于把错误映射回表单字段。429 读取 `Retry-After`，405 读取 `Allow`。
 
-错误 JSON 保留 `model:"errors"`、`errors:{model:"data.set",datas:[{model:"error",code,message}],total}` 与 request_id；按首项稳定 code 和 HTTP 状态处理，不匹配多语言 message。404/405、参数校验与限流同样采用服务错误封装；通用 client 的 ApiError 与服务原始错误分开描述。字符串 ID 不转换为 Number，Unix 秒与 expires_in/resend_after 持续时间分开，可空值与字段缺省分开校验。业务模型、错误码、限流阈值和认证生命周期以实际采用合同为准，不把这套 envelope 强加给其他服务。
+GraphQL 沿用自身 `data`/`errors[]`，`extensions` 携带 `code`、`request_id` 和可选 `errors[{field, code, message}]`；分页用 `XxxPage{items, pageInfo: OffsetPageInfo}` 或 Relay `XxxConnection{edges, pageInfo, totalCount}`。字符串 ID 不转换为 Number，Unix 秒与 expires_in/resend_after 持续时间分开，可空值与字段缺省分开校验。业务模型、错误码、限流阈值和认证生命周期以实际采用合同为准；接入其他外部服务时，由领域 API 层把其协议显式映射到同一 `ApiError` 与分页模型。
 
 ### 3.3 `ApiError`、401/403 与 Router/UI
 
@@ -254,29 +253,29 @@ HTTP、timeout、网络、取消和响应校验失败统一为 `ApiError`，保�
 
 | 失败                          | 会话和重试                                                                          | 用户反馈                                                          |
 | ----------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 401 `authentication_required` | 当前 revision 清 Token/continuation，同一失效周期只触发一次认证 handler；不普通重试 | 默认显示重新认证状态，只有真实入口存在才配置导航或认证按钮        |
-| 403 `access_forbidden`        | 保留 Token/continuation；不触发登录、refresh 或普通重试                             | 专用权限不足状态，可返回真实首页或批准的申请权限入口              |
+| 401 `unauthorized`            | 当前 revision 清 Token，同一失效周期只触发一次认证 handler；不普通重试 | 默认显示重新认证状态，只有真实入口存在才配置导航或认证按钮        |
+| 403 `forbidden`               | 保留 Token；不触发登录、refresh 或普通重试                             | 专用权限不足状态，可返回真实首页或批准的申请权限入口              |
 | 400/404、非法输入或协议       | 不自动重试，不改变认证                                                              | 固定操作失败提示；业务字段校验仍由真实 feature 负责               |
 | network/timeout/429/5xx       | 仅可安全重复的读取由 Query 有界重试，写入不自动重放                                 | 最终失败持续提示；超时/断网写入先确认服务端结果，不能诱导重复提交 |
 | aborted、过期会话 401         | 不自动重试或全局播报，不清理新会话                                                  | 取消保持安静；需要恢复的局部旧会话界面可提供当前会话的重新加载    |
 
-401 handler 共用一个 in-flight Promise。同一失效周期的后续 401 保留稳定失效 revision；即使期间取得匿名 continuation，再次 401 仍清理它。新的显式 Token 或可信 2xx Token 开始新周期；旧响应和旧 handler 结束均不能影响新会话。handler 失败或挂起在请求截止时间结束后仍向调用方保留原始 401，只记安全日志。`UnauthorizedContext.signal` 与 `isCurrentSession()` 必须在每次异步导航、清理或其他副作用前复核，停止迟到操作；框架不能强行终止任意 adapter 内部副作用。
+401 handler 共用一个 in-flight Promise。同一失效周期的后续 401 保留稳定失效 revision，不重复触发 handler。只有新的显式 Token 开始新周期；旧响应和旧 handler 结束均不能影响新会话。handler 失败或挂起在请求截止时间结束后仍向调用方保留原始 401，只记安全日志。`UnauthorizedContext.signal` 与 `isCurrentSession()` 必须在每次异步导航、清理或其他副作用前复核，停止迟到操作；框架不能强行终止任意 adapter 内部副作用。
 
 真实登录 route 已存在时，Web app/route 或 Extension 当前入口调用 `configureUnauthorizedHandler(createLoginUnauthorizedHandler({ loginUrl, navigate }))`，使用类型化 Router adapter 与同源受控目标。受保护 route 在 `beforeLoad`/loader 中复用真实认证 feature，并保留批准的 return target；不虚构 `/login`、后台入口或 Chrome 导航。Popup/Options 的内存会话与 single-flight 各自独立；跨上下文共享必须另行明确消息/Storage owner 并进入权限和隐私评审。
 
 `requestHttpQuery` 强制 `{ feedback: "owner" }`，由 Query 管中间尝试、取消和最终失败。局部或 route 拥有反馈时也用该选项；直接请求默认全局反馈，恢复成功后消费方用 `clearHttpFeedback(previousError)` 精确移除此前失败，或由用户关闭提示。不能在任意成功请求后清空别处的并发错误。根 Provider 只挂载一个持续 Mantine Alert，保留已有内容；同语义重复失败不重复播报，最新失败拥有清理权。局部 `HttpErrorView` 挂载时只清理它接管的同一错误，Jotai 仅保存固定展示投影，原对象用弱引用关联，原始异常、服务器状态与 Token 不进入 atom。
 
-Web 路由 fallback 与 Extension 两入口 Router 使用相同错误分类；401/403 没有普通重试或虚构登录按钮，回首页使用 Link 语义。允许恢复的读取以 `router.invalidate({ sync: true })` 配合 Query boundary reset，并防止重复点击；背景刷新失败保留旧内容，不用全局 `throwOnError` 卸载已成功页面。mutation 失败不自动导航或清空输入。日志只记录稳定状态、耗时、code/reason/retryable，不记录 header/body/Token/continuation 或完整 URL。
+Web 路由 fallback 与 Extension 两入口 Router 使用相同错误分类；401/403 没有普通重试或虚构登录按钮，回首页使用 Link 语义。允许恢复的读取以 `router.invalidate({ sync: true })` 配合 Query boundary reset，并防止重复点击；背景刷新失败保留旧内容，不用全局 `throwOnError` 卸载已成功页面。mutation 失败不自动导航或清空输入。日志只记录稳定状态、耗时、code/reason/retryable，不记录 header/body/Token 或完整 URL。
 
 refresh、Cookie/credentials、自动重放与幂等协议由真实产品另行设计，必须只有一个重试/重放 owner，并覆盖 refresh 自身 401、并发、次数上限和写入安全。
 
 ### 3.4 CORS、缓存与 Extension 权限
 
-- CORS 按实际采用协议配置。采用 §3.2.1 的基础服务时，Allow-Headers 覆盖 Authorization、X-Lang、X-Request-Id 及有 JSON 体时的 Content-Type；需要读取追踪/语言响应头时显式 Expose-Headers。按真实语言协商设置 Vary，认证响应遵循 private/no-store；不把响应头序列化进业务 JSON。下列 X-AUTH-TOKEN/continuation 条目仅适用于 §3.2 的现有 client 协议。
+- CORS 按实际采用协议配置。采用 §3.2.1 的基础服务时，Allow-Headers 覆盖 Authorization、X-Lang、X-Request-Id 及有 JSON 体时的 Content-Type；需要读取追踪/语言响应头时显式 Expose-Headers。按真实语言协商设置 Vary，认证响应遵循 private/no-store；需要读取 `Link`、`Location`、`Retry-After`、`WWW-Authenticate` 时同样显式 Expose；不把响应头序列化进业务 JSON。
 
-- 跨域 Web 服务若接收三个自定义请求 header，预检必须按批准 origin/method 返回覆盖 `X-Http-Request, X-Lang, X-AUTH-TOKEN` 的 `Access-Control-Allow-Headers`；返回 continuation 或 Token 时还必须用 `Access-Control-Expose-Headers` 暴露实际需要读取的 `X-Http-Request, X-AUTH-TOKEN`。使用 credentials 时不得把 `Access-Control-Allow-Origin` 写成 `*`。
-- 动态反射 origin 的响应包含 `Vary: Origin`；按语言生成不同表示的响应包含 `Vary: X-Lang`。认证响应默认使用 `Cache-Control: private, no-store`；若真实架构明确允许缓存依赖 Token 的表示，必须单独评审缓存键，并至少按 `X-AUTH-TOKEN` 区分，不能让共享缓存混用用户响应。缓存预检响应时还必须按 `Origin, Access-Control-Request-Method, Access-Control-Request-Headers` 区分。
-- Extension 的跨域访问按执行上下文和目标区分：Chrome MV3 扩展页面/service worker 使用精确最小 `host_permissions`；Firefox MV2 后台页/扩展页的 host patterns 由 Plasmo 转到 `permissions`。content script 的 Fetch 权限与执行隔离在 Chrome MV3 和 Firefox MV2 存在差异，不能把 Chrome 的页面 CORS 行为或 Firefox MV2 的特权请求能力推为通用事实；按 [Mozilla content script 规则](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts) 与 [Chrome 网络规则](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests) 实测当前消费者。优先让类型化消息选择受控 endpoint/参数，禁止让 content script 传任意 URL。初始化 client 不自动授予任何 origin；真实消费者必须覆盖未授权/撤销、非法 sender/message 与上下文销毁，并在两个真实浏览器验证。仅为共享 Token 或 continuation 增加 Storage/background/消息同样需要架构与权限/隐私评审。
+- 使用 credentials 时不得把 `Access-Control-Allow-Origin` 写成 `*`。
+- 动态反射 origin 的响应包含 `Vary: Origin`；按语言生成不同表示的响应包含 `Vary: X-Lang`。认证响应默认使用 `Cache-Control: private, no-store`；若真实架构明确允许缓存依赖 Token 的表示，必须单独评审缓存键，并至少按 `Authorization` 区分，不能让共享缓存混用用户响应。缓存预检响应时还必须按 `Origin, Access-Control-Request-Method, Access-Control-Request-Headers` 区分。
+- Extension 的跨域访问按执行上下文和目标区分：Chrome MV3 扩展页面/service worker 使用精确最小 `host_permissions`；Firefox MV2 后台页/扩展页的 host patterns 由 Plasmo 转到 `permissions`。content script 的 Fetch 权限与执行隔离在 Chrome MV3 和 Firefox MV2 存在差异，不能把 Chrome 的页面 CORS 行为或 Firefox MV2 的特权请求能力推为通用事实；按 [Mozilla content script 规则](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts) 与 [Chrome 网络规则](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests) 实测当前消费者。优先让类型化消息选择受控 endpoint/参数，禁止让 content script 传任意 URL。初始化 client 不自动授予任何 origin；真实消费者必须覆盖未授权/撤销、非法 sender/message 与上下文销毁，并在两个真实浏览器验证。仅为共享 Token 增加 Storage/background/消息同样需要架构与权限/隐私评审。
 
 ### 3.5 Ky 作为默认传输
 
@@ -289,7 +288,7 @@ Ky 使用浏览器 Fetch，不改变 CORS、Extension 权限或后台生命周�
 当团队拥有可信且会随实现同步的 OpenAPI 3 Schema 时，使用 `openapi-typescript` 生成 `paths` 类型，在领域 adapter 中约束 method/path/params/body/response，网络继续走受管 Ky client。每个独立服务或不兼容版本拥有自己的 schema 输入、生成目录和 client registry 条目。已有 `openapi-fetch` 消费者可按实际收益保留，不为了新增 Schema 替换默认 Ky 传输。
 
 - Schema 或 operation 变化后必须重新生成并运行 `pnpm typecheck`；生成目录不手工编辑。
-- Token/continuation 获取、语言、并发 revision、401、错误归一化、取消和观测规则与生成的 HTTP 请求上下文相同，通过 `openapi-fetch` middleware 或清晰的外层 service 复用。
+- Token、语言、逐请求追踪 ID、并发 revision、401、错误归一化、取消和观测规则与生成的 HTTP 请求上下文相同，通过 `openapi-fetch` middleware 或清晰的外层 service 复用。
 - Schema 只提供静态契约，不能证明运行时响应可信；对安全关键或外部服务响应仍用 §1 表中的 `zod`（或已有的等价校验结果）执行运行时校验。
 - 不在同一端点外层叠加 Ky 和 openapi-fetch 多套 retry/error 语义；选定协议 adapter 时仍复用同一请求上下文。
 
@@ -390,7 +389,7 @@ Service worker 的监听器必须按 Chrome 生命周期要求注册，进程内
 生成基础和首次真实集成都必须满足相应门禁：
 
 1. 生成分页测试至少覆盖合法恢复、损坏/异常 Storage、版本与 scope 隔离、换页、`pageSize` 重置，以及 loading/error/placeholder/旧响应不回退、当前成功空页回第一页。
-2. 生成 HTTP/语言测试至少覆盖动态 `X-Lang`、continuation/Token 后续携带、异步 Token extractor、同源 2xx 信任边界、乱序 response、迟到旧 401、新会话 latch reset、并发 401 单次 handler、handler 失败、timeout、取消、受控 URL 和安全日志。
+2. 生成 HTTP/语言测试至少覆盖动态 `X-Lang`（BCP 47）、逐请求 `X-Request-Id`、`Authorization: Bearer` 后续携带、伪造标准 header 被移除、RFC 9457 Problem Details 有界解析、迟到旧 401、新会话 latch reset、并发 401 单次 handler、handler 失败、timeout、取消、受控 URL 和安全日志。
 3. 首次真实 endpoint 记录 target、认证方式、分页字段映射、数据所有者、取消/重试策略、真实登录入口，以及 Web CORS/CSP/cache 或 Extension 最小权限与执行上下文影响；不得把初始化配置冒充服务可达证据。
 4. 只安装真实使用的可选依赖，检查维护状态、许可证、浏览器支持和 bundle 影响并固定 lockfile。Ky 默认传输及 openapi-fetch/Axios adapter 必须复用三个 header、revision、401、`ApiError` 与日志契约，并测试不会形成第二套重试/认证状态机。
 5. Web 的真实跨域集成验证服务端 Allow/Expose/Vary/Cache-Control 与 credentials 配置；真实登录页存在后才测试导航。Extension 的真实网络或跨上下文认证必须覆盖权限拒绝、上下文销毁、消息 sender 校验和 service worker 重建，并把真实 Chrome/Firefox 验证列为硬要求。
@@ -399,7 +398,7 @@ Service worker 的监听器必须按 Chrome 生命周期要求注册，进程内
 8. RxJS 首次接入至少覆盖有效/无效事件映射、单来源失败隔离、重试停止与取消、监听/连接数量和最后一个订阅退出后的 teardown。
 9. 使用 `share` 或 replay 时覆盖共享底层订阅、error/complete/refCount reset、晚订阅结果、缓冲边界与清理；多来源更新还要覆盖重复、乱序和旧版本拒绝。
 10. 事件投影至少证明 Query/Jotai 各自只有一个状态所有者；Extension 还要覆盖非法 sender/message、Port 断开、页面卸载和 service worker 重启后的重建。涉及后台行为或权限时进入完整候选验收并在真实 Chrome 和 Firefox 分别验证。
-11. 日常变更按工程规则只运行本次受影响的相关非空测试或相称最小替代检查。本次确实改变环境或受管接线时才运行 Harness `verify --root <Workspace> --project <ID>`，lint/typecheck 同样只按实际变化需要或明确请求追加。最终候选或完整验收需要 E2E 时，按 Harness 表单确认适用检查，由 `release` 执行源码门禁。用户明确要求打包时，从已发布标签用 `build` 执行构建及已选制品 E2E。候选需验证 client 只读 `APP_CONFIG`、日志符合脱敏边界，且 Release 产物不包含开发或测试 BaseURL、Token/continuation fixture 或敏感数据。真实服务、CORS、登录导航、浏览器与权限场景未执行时写为 `Unverified`。
+11. 日常变更按工程规则只运行本次受影响的相关非空测试或相称最小替代检查。本次确实改变环境或受管接线时才运行 Harness `verify --root <Workspace> --project <ID>`，lint/typecheck 同样只按实际变化需要或明确请求追加。最终候选或完整验收需要 E2E 时，按 Harness 表单确认适用检查，由 `release` 执行源码门禁。用户明确要求打包时，从已发布标签用 `build` 执行构建及已选制品 E2E。候选需验证 client 只读 `APP_CONFIG`、日志符合脱敏边界，且 Release 产物不包含开发或测试 BaseURL、Token fixture 或敏感数据。真实服务、CORS、登录导航、浏览器与权限场景未执行时写为 `Unverified`。
 
 新增认证与反馈测试覆盖：显式 setter 非法输入及旧响应/旧 handler 竞态、403 保留会话、错误观察器故障、Query 中间失败后成功不残留提示、最终失败重试上限、mutation 不重放、同语义并发清理权、未知异常去重、双语言以及 Web/Extension Router 的分类与恢复。真实 endpoint、浏览器 CORS/权限和最终候选验证仍由各自事件触发。
 

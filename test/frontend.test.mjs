@@ -78,9 +78,9 @@ test('initializeFrontend layers the shared React app under the host seed', t => 
   for (const relative of ['src/pagination/DataGrid.tsx', 'src/theme/designTokens.ts', 'src/observability/logger.ts']) {
     assert.equal(copied(relative), shared('seed/' + relative));
   }
-  assert.equal(copied('src/data/api/client/goTransport.ts'), shared('workspace/src/data/api/client/goTransport.ts'));
+  assert.equal(copied('src/data/api/system.ts'), shared('workspace/src/data/api/system.ts'));
   assert.equal(copied('src/data/api/client/httpUi.test.tsx'), 'host\n');
-  assert.match(copied('src/data/api/client/httpRuntime.ts'), /fetch: requestGoTransport,/u);
+  assert.equal(copied('src/data/api/client/httpRuntime.ts'), shared('seed/src/data/api/client/httpRuntime.ts'));
   assert.equal(copied('.env.dev'), 'VITE_API_BASE_URL=http://127.0.0.1:9000\n');
   assert.equal(copied('.env.test'), 'VITE_API_BASE_URL=http://127.0.0.1:9001\r\n');
 

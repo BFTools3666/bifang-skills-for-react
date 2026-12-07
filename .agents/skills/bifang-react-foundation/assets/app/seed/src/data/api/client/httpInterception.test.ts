@@ -37,7 +37,7 @@ test("keeps the session on 403 and intercepts the original safe error", async ()
   const handleUnauthorized = vi.fn()
   const fetch = vi
     .fn()
-    .mockResolvedValueOnce(response(200, { [HTTP_HEADERS.continuation]: "kept-context" }))
+    .mockResolvedValueOnce(response(200))
     .mockResolvedValueOnce(response(403))
     .mockResolvedValue(response(200))
   const client = createHttpClient({
@@ -49,15 +49,14 @@ test("keeps the session on 403 and intercepts the original safe error", async ()
   client.setAuthToken("signed-in-token")
   await client.request("items")
   const error = await client.request("items").catch((error: unknown) => error)
-  expect(error).toMatchObject({ status: 403, code: "access_forbidden", retryable: false })
+  expect(error).toMatchObject({ status: 403, code: "forbidden", retryable: false })
   expect(describeHttpError(error).kind).toBe("forbidden")
   expect(retryHttpQuery(0, error)).toBe(false)
   expect(onError).toHaveBeenCalledExactlyOnceWith(error)
   expect(handleUnauthorized).not.toHaveBeenCalled()
   await client.request("items")
   const nextHeaders = new Headers(fetch.mock.calls[2]?.[1]?.headers)
-  expect(nextHeaders.get(HTTP_HEADERS.authToken)).toBe("signed-in-token")
-  expect(nextHeaders.get(HTTP_HEADERS.continuation)).toBe("kept-context")
+  expect(nextHeaders.get(HTTP_HEADERS.authorization)).toBe("Bearer signed-in-token")
 })
 
 for (const status of [400, 404, 429, 500, 503]) {
@@ -121,9 +120,9 @@ test("writes validated login tokens automatically and rejects invalid replacemen
       expect.objectContaining({ code: "invalid_auth_token" })
     )
   }
-  await client.request("items", { headers: { [HTTP_HEADERS.authToken]: "forged" } })
-  expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get(HTTP_HEADERS.authToken)).toBe(
-    "first-token"
+  await client.request("items", { headers: { [HTTP_HEADERS.authorization]: "Bearer forged" } })
+  expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get(HTTP_HEADERS.authorization)).toBe(
+    "Bearer first-token"
   )
 })
 
@@ -146,57 +145,6 @@ test("intercepts invalid request headers without a transport dispatch", async ()
   }
   expect(fetch).not.toHaveBeenCalled()
   expect(onError).toHaveBeenCalledTimes(2)
-})
-
-/** 自定义 Token 提取器也遵守浏览器 header 编码，失败保留当前会话与 continuation。 */
-test("rejects unencodable extractor output before committing response state", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(response(200, { [HTTP_HEADERS.continuation]: "uncommitted" }))
-  const client = createHttpClient({
-    config,
-    fetch,
-    extractAuthToken: () => "😀",
-    unauthorizedHandler: { handleUnauthorized: vi.fn() }
-  })
-  client.setAuthToken("kept-token")
-  await expect(client.request("items")).rejects.toMatchObject({
-    code: "invalid_auth_token_header",
-    retryable: false
-  })
-  await client.request("items").catch(() => undefined)
-  const headers = new Headers(fetch.mock.calls[1]?.[1]?.headers)
-  expect(headers.get(HTTP_HEADERS.authToken)).toBe("kept-token")
-  expect(headers.get(HTTP_HEADERS.continuation)).toBeNull()
-})
-
-/** 偏好读取同步建立会话后，当前响应仍可合法 rotation。 */
-test("allocates the request sequence after a synchronous session adapter", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(response(200, { [HTTP_HEADERS.authToken]: "rotated-token" }))
-    .mockResolvedValue(response(200))
-  let first = true
-  const client = createHttpClient({
-    config,
-    fetch,
-    getLanguage: () => {
-      if (first) {
-        first = false
-        client.setAuthToken("login-token")
-      }
-      return "en"
-    },
-    unauthorizedHandler: { handleUnauthorized: vi.fn() }
-  })
-  await client.request("items")
-  await client.request("items")
-  expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get(HTTP_HEADERS.authToken)).toBe(
-    "login-token"
-  )
-  expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get(HTTP_HEADERS.authToken)).toBe(
-    "rotated-token"
-  )
 })
 
 /** 同一失效周期即使后续请求以空 Token 发出，也只有一个仍有效的认证 handler。 */
@@ -226,79 +174,28 @@ test("shares a stable expiration context across subsequent 401s", async () => {
   expect(handleUnauthorized).toHaveBeenCalledTimes(1)
 })
 
-/** 已失效周期里的匿名成功可以返回上下文，但再次 401 必须清掉该 continuation。 */
-test("clears continuation on every current 401 without retriggering the handler", async () => {
+/** 已失效周期里的后续匿名 401 不会重复触发认证 handler，重新登录后才恢复凭据。 */
+test("keeps one handler per expiration and restores credentials only on explicit login", async () => {
   const handleUnauthorized = vi.fn()
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(response(401))
-    .mockResolvedValueOnce(response(200, { [HTTP_HEADERS.continuation]: "anonymous-context" }))
+    .mockResolvedValueOnce(response(200))
     .mockResolvedValueOnce(response(401))
     .mockResolvedValue(response(200))
   const client = createHttpClient({ config, fetch, unauthorizedHandler: { handleUnauthorized } })
+  client.setAuthToken("expired-token")
   await client.request("items").catch(() => undefined)
   await client.request("items")
   await client.request("items").catch(() => undefined)
-  await client.request("items")
-  expect(new Headers(fetch.mock.calls[2]?.[1]?.headers).get(HTTP_HEADERS.continuation)).toBe(
-    "anonymous-context"
-  )
-  expect(new Headers(fetch.mock.calls[3]?.[1]?.headers).get(HTTP_HEADERS.continuation)).toBeNull()
+  expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).has(HTTP_HEADERS.authorization)).toBe(false)
   expect(handleUnauthorized).toHaveBeenCalledTimes(1)
-})
-
-for (const alreadyExpired of [false, true]) {
-  /** 每次当前 401 都阻断此前已派发的响应，避免较大序号的迟到成功复活失效凭据。 */
-  test(
-    "blocks in-flight credentials after a current 401 with prior expiration " + alreadyExpired,
-    async () => {
-      const unauthorized = deferred<Response>()
-      const success = deferred<Response>()
-      const handleUnauthorized = vi.fn()
-      const fetch = vi.fn()
-      if (alreadyExpired) fetch.mockResolvedValueOnce(response(401))
-      fetch
-        .mockImplementationOnce(() => unauthorized.promise)
-        .mockImplementationOnce(() => success.promise)
-        .mockResolvedValue(response(200))
-      const client = createHttpClient({
-        config,
-        fetch,
-        unauthorizedHandler: { handleUnauthorized }
-      })
-      client.setAuthToken("expired-token")
-      if (alreadyExpired) await client.request("expire").catch(() => undefined)
-      const rejected = client.request("unauthorized").catch((error: unknown) => error)
-      const pending = client.request("pending")
-      await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(alreadyExpired ? 3 : 2))
-      unauthorized.resolve(response(401))
-      expect(await rejected).toMatchObject({ status: 401 })
-      success.resolve(
-        response(200, {
-          [HTTP_HEADERS.authToken]: "stale-token",
-          [HTTP_HEADERS.continuation]: "stale-context"
-        })
-      )
-      await pending
-      await client.request("probe")
-      const headers = new Headers(fetch.mock.calls.at(-1)?.[1]?.headers)
-      expect(headers.get(HTTP_HEADERS.authToken)).toBeNull()
-      expect(headers.get(HTTP_HEADERS.continuation)).toBeNull()
-      expect(handleUnauthorized).toHaveBeenCalledTimes(1)
-      fetch.mockResolvedValueOnce(
-        response(200, {
-          [HTTP_HEADERS.authToken]: "fresh-token",
-          [HTTP_HEADERS.continuation]: "fresh-context"
-        })
-      )
-      await client.request("fresh-session")
-      await client.request("fresh-probe")
-      const freshHeaders = new Headers(fetch.mock.calls.at(-1)?.[1]?.headers)
-      expect(freshHeaders.get(HTTP_HEADERS.authToken)).toBe("fresh-token")
-      expect(freshHeaders.get(HTTP_HEADERS.continuation)).toBe("fresh-context")
-    }
+  client.setAuthToken("fresh-token")
+  await client.request("items")
+  expect(new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get(HTTP_HEADERS.authorization)).toBe(
+    "Bearer fresh-token"
   )
-}
+})
 
 /** 重新登录使挂起的旧 401 静默，handler 内的异步导航必须复核 context。 */
 test("suppresses a pending old 401 after explicit login", async () => {
@@ -321,34 +218,6 @@ test("suppresses a pending old 401 after explicit login", async () => {
   expect(navigate).not.toHaveBeenCalled()
 })
 
-/** 显式认证建立门槛，挂起的旧提取结果不能覆盖新 Token 或恢复旧 continuation。 */
-test("blocks an old response extractor after a new explicit session", async () => {
-  const gate = deferred<string>()
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(response(200, { [HTTP_HEADERS.continuation]: "old-context" }))
-  const extractAuthToken = vi
-    .fn()
-    .mockImplementationOnce(() => gate.promise)
-    .mockReturnValue(undefined)
-  const client = createHttpClient({
-    config,
-    fetch,
-    extractAuthToken,
-    unauthorizedHandler: { handleUnauthorized: vi.fn() }
-  })
-  client.setAuthToken("first-token")
-  const pending = client.request("items")
-  await vi.waitFor(() => expect(extractAuthToken).toHaveBeenCalledTimes(1))
-  client.setAuthToken("new-token")
-  gate.resolve("old-token")
-  await pending
-  await client.request("items")
-  const headers = new Headers(fetch.mock.calls[1]?.[1]?.headers)
-  expect(headers.get(HTTP_HEADERS.authToken)).toBe("new-token")
-  expect(headers.get(HTTP_HEADERS.continuation)).toBeNull()
-})
-
 /** handler 挂起仍在截止时间结束，原 401 不被 timeout 替换，迟到导航被阻止。 */
 test("bounds a hanging unauthorized handler with the original 401", async () => {
   vi.useFakeTimers()
@@ -369,7 +238,7 @@ test("bounds a hanging unauthorized handler with the original 401", async () => 
   await vi.advanceTimersByTimeAsync(0)
   expect(handleUnauthorized).toHaveBeenCalledTimes(1)
   await vi.advanceTimersByTimeAsync(1000)
-  expect(await request).toMatchObject({ status: 401, code: "authentication_required" })
+  expect(await request).toMatchObject({ status: 401, code: "unauthorized" })
   expect(context?.signal.aborted).toBe(true)
   gate.resolve()
   await Promise.resolve()

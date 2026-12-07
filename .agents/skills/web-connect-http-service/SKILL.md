@@ -28,7 +28,7 @@ description: 在已接入 React 的下游成员中，把已授权服务的类型
 
 1. 委托 `$web-review-api-contract` 只核对本次操作与最小依赖链，复用已有且未漂移的证据；缺口先补齐，不从参考或 Mock 生成服务端保证。按环境和服务确定本次迁移范围。配置只通过既有冻结 `APP_CONFIG` 加载；公开变量不承载秘密，不新增隐式环境覆盖。
 2. 保持 UI/Query 消费的领域契约，在 `src/data/api/<domain>/` 替换对应 Mock 或新增真实实现。复用 `applicationHttp` / `requestHttpQuery`、受控 target、取消、错误和认证边界；输入、外部响应和分页字段在 API 层校验、映射。
-   按 DATA_ACCESS 的“已选服务的通用 HTTP 合同”装配真实请求 Header：X-Lang、逐请求 X-Request-Id 和受保护请求的 Authorization: Bearer 不写入业务 JSON/URL；公开请求隔离旧凭据与 401 副作用。现有默认 client 协议不同则先做显式服务适配，不仅替换 extractor。保留响应 Header、REST 合同已定义的 JSON request_id、TokenPair 与刷新请求体各自的方向，逐 endpoint 校验成功/错误 envelope、字符串 ID、秒时间和分页映射。
+   按 DATA_ACCESS 的“已选服务的通用 HTTP 合同”装配真实请求 Header：X-Lang、逐请求 X-Request-Id 和受保护请求的 Authorization: Bearer 不写入业务 JSON/URL；公开请求隔离旧凭据与 401 副作用。Go/Rust Server 与默认 client 合同一致，无需适配；其他外部服务协议不同时在领域 API 层显式映射。登录/刷新返回的 TokenPair 校验后经 `setAuthToken` 建立会话，逐 endpoint 校验裸资源、Problem Details、字符串 ID、秒时间和分页映射。
 3. 已迁移服务移除运行路径中的 Mock 分支和业务样例；未配置地址的远端 API 明确显示未就绪并报告剩余范围，不生成产品 Mock。本地实现继续真实运行，不纳入 Mock 迁移。真实请求失败不得回落 Mock，测试样例 留在测试边界内。
 4. 按配置加载方式重新启动；切换时取消相关旧请求并清理对应 Mock Query 缓存，防止样例数据或迟到响应覆盖真实结果。
 5. 复用既有认证及反馈所有者；真实登录入口存在时才装配批准的导航。会话转换或失效接线变化交回当前实施入口委托 `$web-implement-auth-session`；新增凭据刷新、Cookie、自动重放、跨上下文认证或权限变化先由调用方处理范围和专用门禁。

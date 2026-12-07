@@ -12,19 +12,18 @@ import {
 import {
   apiError,
   MAX_AUTH_TOKEN_LENGTH,
-  MAX_CONTINUATION_LENGTH,
   controlledApiBaseUrl,
   controlledRequestTimeout,
   requestWithKy,
-  defaultCredentialExtractor,
   normalizeFailure,
   cancelledError,
   hasControlCharacter,
   encodableHeader,
+  requestLanguageTag,
   resolveApiUrl,
   responseError,
-  trustedResponse,
-  opaqueHeader
+  supersededError,
+  trustedResponse
 } from "./httpProtocol"
 
 export { ApiError, HTTP_HEADERS } from "./httpContracts"
@@ -36,16 +35,14 @@ export type {
   UnauthorizedContext,
   HttpInterceptors,
   LoginRedirectOptions,
-  CredentialExtractor,
   FetchLike,
   HttpClientOptions,
   HttpClient,
   HttpRequestOptions
 } from "./httpContracts"
 
-/** 说明 RequestSnapshot 的稳定结构与职责边界。 */
+/** 请求派发时的会话快照，用于识别迟到的旧 401。 */
 interface RequestSnapshot {
-  sequence: number
   authRevision: number
   authToken: string | undefined
 }
@@ -57,15 +54,11 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   const requestTimeoutMs = controlledRequestTimeout(config.requestTimeoutMs)
   const fetchRequest = options.fetch ?? requestWithKy
   const language = options.getLanguage ?? getRequestLanguage
-  const extractAuthToken = options.extractAuthToken ?? defaultCredentialExtractor
+  const createRequestId = options.createRequestId ?? (() => globalThis.crypto.randomUUID())
   const logger = options.logger ?? createLogger("http")
   const now = options.now ?? Date.now
 
-  let nextSequence = 0
-  let continuation: string | undefined
-  let continuationSequence = 0
   let authToken: string | undefined
-  let authSequence = 0
   let authRevision = 0
   let unauthorizedLatched = false
   let unauthorizedFlight: Promise<void> | undefined
@@ -148,12 +141,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
 
   /** 说明 clearSession 的稳定结构与职责边界。 */
   function clearSession(): void {
-    continuation = undefined
     authToken = undefined
     authRevision += 1
-    const nextAllowedSequence = nextSequence + 1
-    continuationSequence = nextAllowedSequence
-    authSequence = nextAllowedSequence
   }
 
   /** 显式登录只写入已校验的内存 Token，并阻止旧响应与旧认证导航影响新会话。 */
@@ -181,20 +170,19 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   /** 请求拦截只从单一会话 owner 写入标准 header，调用方不能伪造这些字段。 */
   function interceptRequest(init: RequestInit): { headers: Headers; snapshot: RequestSnapshot } {
     const headers = new Headers(init.headers)
-    headers.delete(HTTP_HEADERS.continuation)
+    headers.delete(HTTP_HEADERS.authorization)
     headers.delete(HTTP_HEADERS.language)
-    headers.delete(HTTP_HEADERS.authToken)
+    headers.delete(HTTP_HEADERS.requestId)
     let requestLanguage = "en"
     try {
       requestLanguage = normalizeLanguage(language())
     } catch {
       /* 偏好读取失败只回退语言，不阻断合法请求。 */
     }
-    const sequence = (nextSequence += 1)
-    const snapshot: RequestSnapshot = { sequence, authRevision, authToken }
-    headers.set(HTTP_HEADERS.language, requestLanguage)
-    if (continuation !== undefined) headers.set(HTTP_HEADERS.continuation, continuation)
-    if (authToken !== undefined) headers.set(HTTP_HEADERS.authToken, authToken)
+    const snapshot: RequestSnapshot = { authRevision, authToken }
+    headers.set(HTTP_HEADERS.language, requestLanguageTag(requestLanguage))
+    headers.set(HTTP_HEADERS.requestId, createRequestId())
+    if (authToken !== undefined) headers.set(HTTP_HEADERS.authorization, "Bearer " + authToken)
     return { headers, snapshot }
   }
 
@@ -229,7 +217,6 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       throw error
     }
     const { headers, snapshot } = intercepted
-    const { sequence } = snapshot
 
     const controller = new AbortController()
     let terminationError: ApiError | undefined
@@ -286,21 +273,20 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       }
 
       if (!response.ok) {
+        const problem = await awaitActive(() => responseError(response))
+        // 读取响应体后再判断会话归属，期间到达的新登录或其他 401 已经生效。
         const currentSession =
           authRevision === snapshot.authRevision && authToken === snapshot.authToken
-        const error = responseError(response, response.status === 401 && !currentSession)
+        const error =
+          response.status === 401 && !currentSession ? supersededError(problem) : problem
         if (error.status === 401) {
           // 迟到的旧 401 不能清除或重定向一个已经更新的认证会话。
           if (currentSession) {
             authToken = undefined
-            continuation = undefined
             // 同一失效周期保留稳定 revision，后续匿名 401 不能使唯一认证导航失效。
             if (!unauthorizedLatched) {
               authRevision += 1
             }
-            // 失效门槛覆盖此时所有已派发请求，只允许之后的新请求建立会话。
-            authSequence = Math.max(authSequence, nextSequence + 1)
-            continuationSequence = Math.max(continuationSequence, nextSequence + 1)
             const expiredRevision = authRevision
             // handler 挂起也必须及时结束请求；其失败或截止时间不替换已经收到的原始 401。
             try {
@@ -314,54 +300,14 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
             } catch {
               // 原 401 仍交给调用方，signal 和 revision 负责阻止迟到的认证副作用。
             }
-            if (authRevision !== expiredRevision) throw responseError(response, true)
+            if (authRevision !== expiredRevision) throw supersededError(error)
           }
         }
         throw error
       }
 
-      let extractedToken: string | undefined
-      let extractedContinuation: string | undefined
-      try {
-        extractedContinuation = opaqueHeader(
-          response.headers.get(HTTP_HEADERS.continuation),
-          MAX_CONTINUATION_LENGTH,
-          "invalid_continuation_header"
-        )
-        extractedToken = opaqueHeader(
-          // 默认提取器只读 Header，仅自定义提取器才克隆以免为每个响应缓冲第二份 Body。
-          await awaitActive(() =>
-            extractAuthToken(
-              extractAuthToken === defaultCredentialExtractor ? response : response.clone()
-            )
-          ),
-          MAX_AUTH_TOKEN_LENGTH,
-          "invalid_auth_token_header"
-        )
-      } catch (cause) {
-        if (cause instanceof ApiError) throw cause
-        throw apiError({
-          kind: "invalid-response",
-          code: "credential_extraction_failed",
-          message: "The API credential response could not be processed.",
-          retryable: false,
-          cause
-        })
-      }
-
-      // 取消或超时后的迟到提取结果不得推进会话，序号仍保护并发响应顺序。
+      // 取消或超时后的迟到响应不得交给调用方。
       if (terminationError !== undefined) throw terminationError
-      if (extractedContinuation !== undefined && sequence >= continuationSequence) {
-        continuation = extractedContinuation
-        continuationSequence = sequence
-      }
-      if (extractedToken !== undefined && sequence >= authSequence) {
-        authToken = extractedToken
-        authSequence = sequence
-        authRevision += 1
-        unauthorizedLatched = false
-        unauthorizedFlight = undefined
-      }
       return response
     } catch (cause) {
       const error = normalizeFailure(

@@ -60,184 +60,124 @@ describe("HTTP client", () => {
   }
 
   for (const termination of ["aborted", "timeout"] as const) {
-    for (const lateResult of ["resolve", "reject"] as const) {
-      /** 验证挂起提取器及时终止，迟到结果不推进会话且首个终止原因保持稳定。 */
-      test(
-        "stops pending extraction on " + termination + " before late " + lateResult,
-        async () => {
-          vi.useFakeTimers()
-          const entered = deferred<void>()
-          const extraction = deferred<string>()
-          const extractor = vi
-            .fn()
-            .mockImplementationOnce(() => {
-              entered.resolve()
-              return extraction.promise
-            })
-            .mockResolvedValue(undefined)
-          const fetchRequest = vi
-            .fn<FetchLike>()
-            .mockResolvedValueOnce(
-              apiResponse(200, {
-                headers: { [HTTP_HEADERS.continuation]: "late-continuation" }
-              })
-            )
-            .mockResolvedValue(apiResponse(200))
-          const onUnauthorized = vi.fn()
-          const client = createHttpClient({
-            config: CONFIG,
-            fetch: fetchRequest,
-            extractAuthToken: extractor,
-            unauthorizedHandler: { handleUnauthorized: onUnauthorized }
-          })
-          const caller = new AbortController()
-          let settled = false
-          const outcome = client.request("slow-extraction", { signal: caller.signal }).then(
-            () => {
-              settled = true
-              return "resolved"
-            },
-            (error: unknown) => {
-              settled = true
-              return error instanceof ApiError ? error.code : "unknown"
-            }
-          )
-          await entered.promise
-          if (termination === "aborted")
-            caller.abort(
-              new ApiError({
-                kind: "network",
-                code: "custom_network",
-                message: "Custom reason",
-                retryable: true
-              })
-            )
-          await vi.advanceTimersByTimeAsync(CONFIG.requestTimeoutMs)
-          if (termination === "timeout") caller.abort()
-
-          expect(settled).toBe(true)
-          await expect(outcome).resolves.toBe(
-            termination === "aborted" ? "request_aborted" : "request_timeout"
-          )
-          expect(vi.getTimerCount()).toBe(0)
-          if (lateResult === "resolve") extraction.resolve("late-token")
-          else extraction.reject(new Error("late extractor failure"))
-          await vi.advanceTimersByTimeAsync(0)
-          await client.request("next")
-          const nextHeaders = new Headers(fetchRequest.mock.calls[1]?.[1]?.headers)
-          expect(nextHeaders.has(HTTP_HEADERS.authToken)).toBe(false)
-          expect(nextHeaders.has(HTTP_HEADERS.continuation)).toBe(false)
-          expect(onUnauthorized).not.toHaveBeenCalled()
-        }
+    /** 验证挂起的 Fetch 及时终止，迟到的成功响应不影响首个终止原因。 */
+    test("stops a pending fetch on " + termination + " before a late response", async () => {
+      vi.useFakeTimers()
+      const late = deferred<Response>()
+      const fetchRequest = vi
+        .fn<FetchLike>()
+        .mockImplementationOnce(() => late.promise)
+        .mockResolvedValue(apiResponse(200))
+      const onUnauthorized = vi.fn()
+      const client = createHttpClient({
+        config: CONFIG,
+        fetch: fetchRequest,
+        unauthorizedHandler: { handleUnauthorized: onUnauthorized }
+      })
+      const caller = new AbortController()
+      const outcome = client.request("slow", { signal: caller.signal }).then(
+        () => "resolved",
+        (error: unknown) => (error instanceof ApiError ? error.code : "unknown")
       )
-    }
+      await vi.advanceTimersByTimeAsync(0)
+      if (termination === "aborted") caller.abort()
+      await vi.advanceTimersByTimeAsync(CONFIG.requestTimeoutMs)
+      if (termination === "timeout") caller.abort()
+      await expect(outcome).resolves.toBe(
+        termination === "aborted" ? "request_aborted" : "request_timeout"
+      )
+      expect(vi.getTimerCount()).toBe(0)
+      late.resolve(apiResponse(401))
+      await vi.advanceTimersByTimeAsync(0)
+      await client.request("next")
+      expect(onUnauthorized).not.toHaveBeenCalled()
+    })
   }
 
-  /** 验证当前场景的核心成功或风险边界。 */
-  test("sends dynamic language and carries only trusted successful response state", async () => {
+  /** 验证受管 client 独占写入 Bearer、BCP 47 语言与逐请求追踪 ID，调用方无法伪造。 */
+  test("sends standard headers and strips caller-forged ones", async () => {
     let language = "zh-CN"
-    const fetchRequest = vi
-      .fn<FetchLike>()
-      .mockResolvedValueOnce(
-        apiResponse(200, {
-          headers: {
-            [HTTP_HEADERS.continuation]: "continuation-1",
-            [HTTP_HEADERS.authToken]: "token-1"
-          }
-        })
-      )
-      .mockResolvedValueOnce(apiResponse(200))
+    const ids = ["request-1", "request-2"]
+    const fetchRequest = vi.fn<FetchLike>().mockResolvedValue(apiResponse(200))
     const client = createHttpClient({
       config: CONFIG,
       fetch: fetchRequest,
       getLanguage: () => language,
+      createRequestId: () => ids.shift() ?? "request-x",
       unauthorizedHandler: { handleUnauthorized: vi.fn() }
     })
 
-    await client.request("bootstrap")
-    language = "en-US"
-    await client.request("items?limit=10", {
+    await client.request("bootstrap", {
       headers: {
-        [HTTP_HEADERS.continuation]: "caller-value",
-        [HTTP_HEADERS.authToken]: "caller-token"
+        [HTTP_HEADERS.authorization]: "Bearer forged",
+        [HTTP_HEADERS.requestId]: "forged-id",
+        [HTTP_HEADERS.language]: "fr"
       }
     })
+    client.setAuthToken("token-1")
+    language = "en"
+    await client.request("items?limit=10")
 
-    const firstHeaders = new Headers(fetchRequest.mock.calls[0]?.[1]?.headers)
-    expect(firstHeaders.get(HTTP_HEADERS.language)).toBe("zh")
-    expect(firstHeaders.has(HTTP_HEADERS.continuation)).toBe(false)
-    expect(firstHeaders.has(HTTP_HEADERS.authToken)).toBe(false)
+    const first = new Headers(fetchRequest.mock.calls[0]?.[1]?.headers)
+    expect(first.get(HTTP_HEADERS.language)).toBe("zh-CN")
+    expect(first.get(HTTP_HEADERS.requestId)).toBe("request-1")
+    expect(first.has(HTTP_HEADERS.authorization)).toBe(false)
 
-    const secondHeaders = new Headers(fetchRequest.mock.calls[1]?.[1]?.headers)
-    expect(secondHeaders.get(HTTP_HEADERS.language)).toBe("en")
-    expect(secondHeaders.get(HTTP_HEADERS.continuation)).toBe("continuation-1")
-    expect(secondHeaders.get(HTTP_HEADERS.authToken)).toBe("token-1")
+    const second = new Headers(fetchRequest.mock.calls[1]?.[1]?.headers)
+    expect(second.get(HTTP_HEADERS.language)).toBe("en-US")
+    expect(second.get(HTTP_HEADERS.requestId)).toBe("request-2")
+    expect(second.get(HTTP_HEADERS.authorization)).toBe("Bearer token-1")
     expect(fetchRequest.mock.calls[1]?.[0].toString()).toBe(
       "https://api.example.com/v1/items?limit=10"
     )
   })
 
-  /** 验证当前场景的核心成功或风险边界。 */
-  test("supports an asynchronous credential extractor without consuming the caller response", async () => {
+  /** 验证非法 Token 在写入前被拒绝，且不进入日志或请求头。 */
+  test("rejects an invalid token before it becomes a credential", () => {
+    const client = createHttpClient({
+      config: CONFIG,
+      fetch: vi.fn<FetchLike>(),
+      unauthorizedHandler: { handleUnauthorized: vi.fn() }
+    })
+    for (const token of ["", "  ", "bad\u0000token", "x".repeat(8193)]) {
+      expect(() => client.setAuthToken(token)).toThrow(ApiError)
+    }
+  })
+
+  /** 验证 RFC 9457 Problem Details 的 code、detail 与 request_id 被受限读取。 */
+  test("maps Problem Details into ApiError and ignores untrusted bodies", async () => {
+    const problem = (body: unknown, contentType = "application/problem+json") =>
+      apiResponse(422, { body: JSON.stringify(body), headers: { "Content-Type": contentType } })
     const fetchRequest = vi
       .fn<FetchLike>()
-      .mockResolvedValueOnce(apiResponse(200, { body: JSON.stringify({ token: "custom-token" }) }))
-      .mockResolvedValueOnce(apiResponse(200))
-    const extractor = vi.fn(async (response: Response) => {
-      const text = await response.text()
-      if (text === "") return undefined
-      const body = JSON.parse(text) as { token?: unknown }
-      return typeof body.token === "string" ? body.token : undefined
-    })
+      .mockResolvedValueOnce(
+        problem({ status: 422, code: "validation_failed", detail: "字段未通过校验", request_id: "r-1" })
+      )
+      .mockResolvedValueOnce(problem({ code: "Not A Code", detail: 7 }))
+      .mockResolvedValueOnce(problem({ code: "validation_failed" }, "application/json"))
     const client = createHttpClient({
       config: CONFIG,
       fetch: fetchRequest,
-      extractAuthToken: extractor,
       unauthorizedHandler: { handleUnauthorized: vi.fn() }
     })
-
-    const response = await client.request("login")
-    expect(await response.json()).toEqual({ token: "custom-token" })
-    await client.request("profile")
-
-    const headers = new Headers(fetchRequest.mock.calls[1]?.[1]?.headers)
-    expect(headers.get(HTTP_HEADERS.authToken)).toBe("custom-token")
-    expect(extractor).toHaveBeenCalledTimes(2)
+    await expect(client.request("one")).rejects.toMatchObject({
+      code: "validation_failed",
+      message: "字段未通过校验",
+      requestId: "r-1",
+      status: 422,
+      retryable: false
+    })
+    await expect(client.request("two")).rejects.toMatchObject({ code: "http_422", requestId: undefined })
+    await expect(client.request("three")).rejects.toMatchObject({ code: "http_422" })
   })
 
-  /** 验证当前场景的核心成功或风险边界。 */
-  test("rejects a control character returned by a custom credential extractor", async () => {
-    const log = memoryLogger()
-    const client = createHttpClient({
-      config: CONFIG,
-      fetch: vi.fn<FetchLike>().mockResolvedValue(apiResponse(200)),
-      extractAuthToken: () => "bad\u0000token",
-      logger: log.logger,
-      unauthorizedHandler: { handleUnauthorized: vi.fn() }
-    })
-
-    await expect(client.request("invalid-token")).rejects.toMatchObject({
-      kind: "invalid-response",
-      code: "invalid_auth_token_header"
-    })
-    expect(JSON.stringify(log.entries)).not.toContain("bad")
-  })
-
-  /** 验证当前场景的核心成功或风险边界。 */
-  test("rejects stale state and a late 401 cannot clear or redirect a newer token", async () => {
-    const oldSuccess = deferred<Response>()
-    const newSuccess = deferred<Response>()
+  /** 验证迟到的旧 401 不能清除或重定向一个已经更新的 Token。 */
+  test("a late 401 cannot clear or redirect a newer token", async () => {
     const oldUnauthorized = deferred<Response>()
-    const rotatedSuccess = deferred<Response>()
     const fetchRequest = vi
       .fn<FetchLike>()
-      .mockResolvedValueOnce(apiResponse(200, { headers: { [HTTP_HEADERS.authToken]: "token-a" } }))
-      .mockImplementationOnce(() => oldSuccess.promise)
-      .mockImplementationOnce(() => newSuccess.promise)
-      .mockResolvedValueOnce(apiResponse(200))
       .mockImplementationOnce(() => oldUnauthorized.promise)
-      .mockImplementationOnce(() => rotatedSuccess.promise)
-      .mockResolvedValueOnce(apiResponse(200))
+      .mockResolvedValue(apiResponse(200))
     const onUnauthorized = vi.fn()
     const client = createHttpClient({
       config: CONFIG,
@@ -245,52 +185,16 @@ describe("HTTP client", () => {
       unauthorizedHandler: { handleUnauthorized: onUnauthorized }
     })
 
-    await client.request("login")
-    const oldSuccessRequest = client.request("old-success")
-    const newSuccessRequest = client.request("new-success")
-    newSuccess.resolve(
-      apiResponse(200, {
-        headers: {
-          [HTTP_HEADERS.continuation]: "continuation-new",
-          [HTTP_HEADERS.authToken]: "token-b"
-        }
-      })
-    )
-    await newSuccessRequest
-    oldSuccess.resolve(
-      apiResponse(200, {
-        headers: {
-          [HTTP_HEADERS.continuation]: "continuation-old",
-          [HTTP_HEADERS.authToken]: "token-old"
-        }
-      })
-    )
-    await oldSuccessRequest
-
-    await client.request("after-order-race")
-    const headers = new Headers(fetchRequest.mock.calls[3]?.[1]?.headers)
-    expect(headers.get(HTTP_HEADERS.authToken)).toBe("token-b")
-    expect(headers.get(HTTP_HEADERS.continuation)).toBe("continuation-new")
-
-    const oldUnauthorizedRequest = client.request("old-unauthorized")
-    const rotatedRequest = client.request("rotate")
-    rotatedSuccess.resolve(
-      apiResponse(200, {
-        headers: {
-          [HTTP_HEADERS.continuation]: "continuation-rotated",
-          [HTTP_HEADERS.authToken]: "token-c"
-        }
-      })
-    )
-    await rotatedRequest
+    client.setAuthToken("token-a")
+    const oldRequest = client.request("old-unauthorized")
+    client.setAuthToken("token-b")
     oldUnauthorized.resolve(apiResponse(401))
-    await expect(oldUnauthorizedRequest).rejects.toMatchObject({ code: "authentication_required" })
+    await expect(oldRequest).rejects.toMatchObject({ code: "unauthorized", ignoreGlobalFeedback: true })
     expect(onUnauthorized).not.toHaveBeenCalled()
 
-    await client.request("after-401-race")
-    const finalHeaders = new Headers(fetchRequest.mock.calls[6]?.[1]?.headers)
-    expect(finalHeaders.get(HTTP_HEADERS.authToken)).toBe("token-c")
-    expect(finalHeaders.get(HTTP_HEADERS.continuation)).toBe("continuation-rotated")
+    await client.request("after-race")
+    const headers = new Headers(fetchRequest.mock.calls[1]?.[1]?.headers)
+    expect(headers.get(HTTP_HEADERS.authorization)).toBe("Bearer token-b")
   })
 
   /** 验证当前场景的核心成功或风险边界。 */
@@ -301,7 +205,7 @@ describe("HTTP client", () => {
     const fetchRequest = vi
       .fn<FetchLike>()
       .mockResolvedValueOnce(apiResponse(401, { body: "secret response body" }))
-      .mockResolvedValueOnce(apiResponse(401, { headers: { [HTTP_HEADERS.authToken]: "secret" } }))
+      .mockResolvedValueOnce(apiResponse(401, { headers: { "WWW-Authenticate": "Bearer secret" } }))
     const client = createHttpClient({
       config: CONFIG,
       fetch: fetchRequest,
@@ -319,7 +223,7 @@ describe("HTTP client", () => {
     expect(results.every((result) => result.status === "rejected")).toBe(true)
     expect(log.entries.filter((entry) => entry.event === "http.unauthorized")).toHaveLength(1)
     expect(JSON.stringify(log.entries)).not.toContain("secret")
-    expect(JSON.stringify(log.entries)).not.toContain("X-AUTH-TOKEN")
+    expect(JSON.stringify(log.entries)).not.toContain("Bearer")
   })
 
   /** 验证当前场景的核心成功或风险边界。 */
@@ -333,9 +237,6 @@ describe("HTTP client", () => {
       .fn<FetchLike>()
       .mockResolvedValueOnce(apiResponse(401))
       .mockResolvedValueOnce(apiResponse(401))
-      .mockResolvedValueOnce(
-        apiResponse(200, { headers: { [HTTP_HEADERS.authToken]: "new-token" } })
-      )
       .mockResolvedValueOnce(apiResponse(401))
     const client = createHttpClient({
       config: CONFIG,
@@ -345,17 +246,17 @@ describe("HTTP client", () => {
     })
 
     await expect(client.request("first-unauthorized")).rejects.toMatchObject({
-      code: "authentication_required",
+      code: "unauthorized",
       status: 401
     })
     await expect(client.request("latched-unauthorized")).rejects.toMatchObject({
-      code: "authentication_required"
+      code: "unauthorized"
     })
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
 
-    await client.request("new-session")
+    client.setAuthToken("new-token")
     await expect(client.request("new-session-unauthorized")).rejects.toMatchObject({
-      code: "authentication_required"
+      code: "unauthorized"
     })
     expect(onUnauthorized).toHaveBeenCalledTimes(2)
     expect(
@@ -375,9 +276,6 @@ describe("HTTP client", () => {
     const fetchRequest = vi
       .fn<FetchLike>()
       .mockResolvedValueOnce(apiResponse(401))
-      .mockResolvedValueOnce(
-        apiResponse(200, { headers: { [HTTP_HEADERS.authToken]: "new-session-token" } })
-      )
       .mockResolvedValueOnce(apiResponse(401))
     const client = createHttpClient({
       config: CONFIG,
@@ -387,15 +285,15 @@ describe("HTTP client", () => {
 
     const oldRequest = client.request("old-session")
     await vi.waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1))
-    await client.request("establish-new-session")
+    client.setAuthToken("new-session-token")
 
     const newRequest = client.request("new-session")
     await vi.waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(2))
     newHandlerFlight.resolve()
-    await expect(newRequest).rejects.toMatchObject({ code: "authentication_required" })
+    await expect(newRequest).rejects.toMatchObject({ code: "unauthorized" })
 
     oldHandlerFlight.resolve()
-    await expect(oldRequest).rejects.toMatchObject({ code: "authentication_required" })
+    await expect(oldRequest).rejects.toMatchObject({ code: "unauthorized" })
     expect(onUnauthorized).toHaveBeenCalledTimes(2)
   })
 
@@ -406,7 +304,7 @@ describe("HTTP client", () => {
     await loginHandler.handleUnauthorized(
       new ApiError({
         kind: "http",
-        code: "authentication_required",
+        code: "unauthorized",
         message: "Authentication is required.",
         retryable: false,
         status: 401

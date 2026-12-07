@@ -9,8 +9,6 @@ import {
 
 export const URL_SCHEME = /^[a-z][a-z\d+.-]*:/i
 
-export const MAX_CONTINUATION_LENGTH = 512
-
 export const MAX_AUTH_TOKEN_LENGTH = 8192
 
 /** 说明 apiError 的稳定结构与职责边界。 */
@@ -164,75 +162,80 @@ export function trustedResponse(response: Response, requestUrl: URL, baseUrl: UR
   }
 }
 
-/** 说明 opaqueHeader 的稳定结构与职责边界。 */
-export function opaqueHeader(
-  value: string | null | undefined,
-  maximumLength: number,
-  code: string
-): string | undefined {
-  if (value === null || value === undefined) return undefined
-  if (typeof value !== "string") {
-    throw apiError({
-      kind: "invalid-response",
-      code,
-      message: "The API returned an invalid session header.",
-      retryable: false
-    })
-  }
-  if (value.trim() === "") return undefined
-  const normalized = value.trim()
-  if (
-    normalized.length > maximumLength ||
-    hasControlCharacter(value) ||
-    !encodableHeader(normalized)
-  ) {
-    throw apiError({
-      kind: "invalid-response",
-      code,
-      message: "The API returned an invalid session header.",
-      retryable: false
-    })
-  }
-  return normalized
-}
-
 /** 使用浏览器实际 Header 编码规则预先验证，失败不携带敏感输入或原始异常。 */
 export function encodableHeader(value: string): boolean {
   try {
-    new Headers().set(HTTP_HEADERS.authToken, value)
+    new Headers().set(HTTP_HEADERS.authorization, "Bearer " + value)
     return true
   } catch {
     return false
   }
 }
 
-/** 说明 responseError 的稳定结构与职责边界。 */
-export function responseError(response: Response, ignoreGlobalFeedback = false): ApiError {
-  if (response.status === 401) {
-    return apiError({
-      kind: "http",
-      code: "authentication_required",
-      message: "Authentication is required.",
-      retryable: false,
-      status: 401,
-      ignoreGlobalFeedback
-    })
+/** 应用语言映射为服务端协商使用的 BCP 47 标签。 */
+export function requestLanguageTag(language: string): "zh-CN" | "en-US" {
+  return language === "zh" ? "zh-CN" : "en-US"
+}
+
+const PROBLEM_CODE = /^[a-z][a-z0-9_]{0,63}$/
+const MAX_PROBLEM_TEXT = 512
+
+/** 只从 RFC 9457 application/problem+json 读取受限的 code、detail 与 request_id。 */
+async function readProblem(
+  response: Response
+): Promise<{ code?: string; detail?: string; requestId?: string }> {
+  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? ""
+  if (!contentType.startsWith("application/problem+json")) return {}
+  try {
+    const body: unknown = await response.clone().json()
+    if (body === null || typeof body !== "object") return {}
+    const record = body as Record<string, unknown>
+    const text = (value: unknown) =>
+      typeof value === "string" && value.length <= MAX_PROBLEM_TEXT && !hasControlCharacter(value)
+        ? value
+        : undefined
+    const code = typeof record.code === "string" && PROBLEM_CODE.test(record.code) ? record.code : undefined
+    return { code, detail: text(record.detail), requestId: text(record.request_id) }
+  } catch {
+    return {}
   }
-  if (response.status === 403) {
-    return apiError({
-      kind: "http",
-      code: "access_forbidden",
-      message: "Access to this resource is forbidden.",
-      retryable: false,
-      status: 403
-    })
-  }
+}
+
+/** 把非 2xx 响应转成 ApiError：优先采用服务端 Problem Details 的稳定 code，缺省时按状态码归类。 */
+export async function responseError(
+  response: Response,
+  ignoreGlobalFeedback = false
+): Promise<ApiError> {
+  const problem = await readProblem(response)
+  const status = response.status
+  const fallback =
+    status === 401
+      ? { code: "unauthorized", message: "Authentication is required." }
+      : status === 403
+        ? { code: "forbidden", message: "Access to this resource is forbidden." }
+        : { code: "http_" + status, message: "The API request failed." }
   return apiError({
     kind: "http",
-    code: "http_" + response.status,
-    message: "The API request failed.",
-    retryable: response.status === 429 || response.status >= 500,
-    status: response.status
+    code: problem.code ?? fallback.code,
+    message: problem.detail ?? fallback.message,
+    retryable: status === 429 || status >= 500,
+    status,
+    requestId: problem.requestId,
+    ignoreGlobalFeedback
+  })
+}
+
+/** 已被新会话取代的失败只交给调用方，不再触发全局反馈。 */
+export function supersededError(error: ApiError): ApiError {
+  return apiError({
+    kind: error.kind,
+    code: error.code,
+    message: error.message,
+    retryable: error.retryable,
+    status: error.status,
+    requestId: error.requestId,
+    cause: error.cause,
+    ignoreGlobalFeedback: true
   })
 }
 
@@ -273,11 +276,6 @@ export function cancelledError(cause: unknown): ApiError {
     retryable: false,
     cause
   })
-}
-
-/** 说明 defaultCredentialExtractor 的稳定结构与职责边界。 */
-export function defaultCredentialExtractor(response: Response): string | null {
-  return response.headers.get(HTTP_HEADERS.authToken)
 }
 
 /** Ky 只负责 Fetch 传输；重试、截止时间和 HTTP 错误由现有请求上下文统一处理。 */
