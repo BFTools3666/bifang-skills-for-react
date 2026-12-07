@@ -56,7 +56,9 @@ export function initializeFrontend({ root, identity, options, backend }, host, p
   const member = path.join(root, id);
   copyLayer('seed', member, assets, true);
   if (serverMode === 'none') copyLayer('local', member, assets);
-  if (serverMode === 'create') {
+  const isGoWorkspaceBackend = serverMode === 'create'
+    && (backend?.adapterId === undefined || backend.adapterId === 'go-server.adapter');
+  if (isGoWorkspaceBackend) {
     copyLayer('workspace', member, assets);
     const runtime = path.join(member, 'src/data/api/client/httpRuntime.ts');
     const text = readFileSync(runtime, 'utf8');
@@ -140,8 +142,9 @@ export function inspectFrontendBackend(root, host, prefix, markers) {
   for (const stage of stages) {
     const file = path.join(member, '.env.' + stage);
     if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
-    const line = readFileSync(file, 'utf8').split('\n').find(entry => entry.startsWith(envKey(prefix)));
-    const value = line?.slice(envKey(prefix).length).trim();
+    const key = envKey(prefix);
+    const line = readFileSync(file, 'utf8').split(/\r?\n/u).findLast(entry => entry.startsWith(key));
+    const value = line?.slice(key.length).trim();
     if (!value) continue;
     baseUrls[stage] = value;
     sources[stage] = (relative ? relative + '/' : '') + '.env.' + stage;
@@ -149,18 +152,25 @@ export function inspectFrontendBackend(root, host, prefix, markers) {
   return { connected: Object.keys(baseUrls).length > 0, baseUrls, sources };
 }
 
-/** 按完整地址表改写各阶段 .env 的服务地址行。 */
+/** 按完整地址表改写各阶段 .env 的服务地址行，清理同名重复项避免与构建读取冲突。 */
 export function renderFrontendBackend(root, host, prefix, markers, baseUrls) {
   const member = locateMember(root, host, markers);
   const relative = path.relative(root, member).split(path.sep).join('/');
+  const key = envKey(prefix);
   return stages.filter(stage => baseUrls[stage]).map(stage => {
     const file = path.join(member, '.env.' + stage);
     const before = lstatSync(file, { throwIfNoEntry: false })?.isFile() ? readFileSync(file, 'utf8') : '';
     const newline = before.match(/\r?\n/u)?.[0] ?? '\n';
     const lines = before ? before.replace(/\r?\n$/u, '').split(/\r?\n/u) : [];
-    const index = lines.findIndex(entry => entry.startsWith(envKey(prefix)));
-    if (index === -1) lines.push(envKey(prefix) + baseUrls[stage]);
-    else lines[index] = envKey(prefix) + baseUrls[stage];
-    return { path: (relative ? relative + '/' : '') + '.env.' + stage, content: lines.join(newline) + newline };
+    const lastIndex = lines.findLastIndex(entry => entry.startsWith(key));
+    const nextLine = key + baseUrls[stage];
+    const updated = lastIndex === -1
+      ? [...lines, nextLine]
+      : lines.reduce((acc, entry, idx) => {
+        if (idx === lastIndex) acc.push(nextLine);
+        else if (!entry.startsWith(key)) acc.push(entry);
+        return acc;
+      }, []);
+    return { path: (relative ? relative + '/' : '') + '.env.' + stage, content: updated.join(newline) + newline };
   });
 }
