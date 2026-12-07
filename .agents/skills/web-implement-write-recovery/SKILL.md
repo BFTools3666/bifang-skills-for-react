@@ -30,4 +30,4 @@ description: 在已接入 React 的下游成员中，实施或修复写操作的
 
 ## 已实现恢复参考
 
-服务签发、验证码与撤销语义以已确认的服务合同为准；会话提交权和退出清理由 `$web-implement-auth-session` 负责。支付等资金操作必须使用真实的幂等与查询合同。
+读 [写入恢复示例](references/write-recovery-example.md)，用本地模拟合同复现写入结果未知、查询失败、幂等键复用、版本冲突与写入成功后刷新失败。服务签发、验证码与撤销语义以已确认的服务合同为准。会话提交权和退出清理由 `$web-implement-auth-session` 负责。

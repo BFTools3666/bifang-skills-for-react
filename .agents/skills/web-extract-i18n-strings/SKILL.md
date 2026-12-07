@@ -32,4 +32,4 @@ description: 将 Tauri、React Web 或 Plasmo 的 React JSX/TSX 用户文案迁�
 
 ## 功能资源参考
 
-功能域文案与公开设置接线沿用成员当前的应用资源；项目身份继续来自 BRAND，不把示例产品名称复制为身份事实。
+按 [插值、复数与语言回退示例](references/resource-example.md) 把功能域文案接入成员当前的应用资源，验证默认语言和缺失键回退。项目身份继续来自 BRAND。

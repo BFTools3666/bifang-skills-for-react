@@ -53,7 +53,7 @@
     },
     {
       "id": "react.i18n",
-      "keywords": ["国际化", "i18next", "多语言", "文案提取"],
+      "keywords": ["国际化", "i18next", "多语言", "文案提取", "语言回退", "缺失键", "插值", "复数"],
       "title": "提取 React 国际化文案",
       "phase": "implement",
       "skill": ".agents/skills/web-extract-i18n-strings/SKILL.md",
@@ -84,7 +84,7 @@
     },
     {
       "id": "react.write-recovery",
-      "keywords": ["写操作恢复", "幂等", "防重提交", "并发冲突"],
+      "keywords": ["写操作恢复", "写入恢复", "幂等", "防重提交", "并发冲突", "结果未知", "幂等键", "刷新失败"],
       "title": "前端写操作恢复",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-write-recovery/SKILL.md",
@@ -94,7 +94,7 @@
     },
     {
       "id": "react.event-stream",
-      "keywords": ["SSE", "RxJS", "EventSource"],
+      "keywords": ["SSE", "RxJS", "EventSource", "恢复游标"],
       "title": "前端事件流",
       "phase": "implement",
       "skill": ".agents/skills/web-implement-event-stream/SKILL.md",
