@@ -23,7 +23,7 @@ description: 在已接入 React 的下游成员中，只读核对当前操作的
 1. 用 `rg --files` 和公开符号定位 API、输入/结果类型、校验、传输封装、调用方与相关测试，追踪到实际执行路径；重导出不算新操作。
 2. 为每个受影响操作建立“接口用途 → 契约来源及版本/章节 → API 符号与实现 → 消费者 → 测试依据”的对应关系。区分可信外部契约、代码事实、Mock 和说明示例，冲突分别列出。
 3. 核对请求路径、请求方法、请求头、参数位置与 JSON 结构、响应映射、错误、分页、认证/权限/组织作用域、取消/重试及写入语义。只核对适用项；缺失写“未确认”，没有执行测试只写“读取测试作为依据”。
-   请求语言、逐请求追踪及访问鉴权按服务放 Header，核对实际发出的 X-Lang/X-Request-Id/Authorization、公开请求隔离及 CORS。响应 Header、REST 合同已定义的 JSON request_id、登录 TokenPair 与刷新请求的 refresh_token 分别核对；RequestID 逐请求新建、不复用，访问凭据不放进 query/body。成功直接返回资源（201/204），失败按 RFC 9457 Problem Details 的 `code` 处理，分页按页码或游标模型核对原始字段及内部映射。
+   请求语言、逐请求追踪及访问鉴权按服务放 Header，核对实际发出的 X-Lang/X-Request-Id/Authorization、公开请求隔离及 CORS。响应 Header、REST 合同已定义的 JSON requestId、登录 TokenPair 与刷新请求的 refreshToken 分别核对；RequestID 逐请求新建、不复用，访问凭据不放进 query/body。成功直接返回资源（201/204），失败按 RFC 9457 Problem Details 的 `code` 处理，分页按页码或游标模型核对原始字段及内部映射。
 4. GraphQL 核对可信 Schema 与实际 operation、参数/列表可空性、映射及错误策略；只有 query/fragment 或客户端类型不能反推完整 Schema。推送只按已确认协议核对。
    按 [列表查询协议强约定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md#列表查询协议强约定) 识别列表、条件 GET 类读取及其余 RESTful 操作，返回实际协议差异与缺失契约，不改写事实或将文档改名当作迁移。
 5. 将差异分为阻断当前操作、可继续的非阻断待定、实现与文档漂移。按工程规则渐进补问阻断项，每轮优先一个关键问题；有效既有资料直接复用，不要求全套接口一次提供。

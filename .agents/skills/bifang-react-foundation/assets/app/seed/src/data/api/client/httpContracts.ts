@@ -18,7 +18,7 @@ export interface ApiErrorOptions {
   message: string
   retryable: boolean
   status?: number
-  /** RFC 9457 Problem Details 的 request_id，便于把界面错误关联到服务日志。 */
+  /** RFC 9457 Problem Details 的 requestId，便于把界面错误关联到服务日志。 */
   requestId?: string
   cause?: unknown
   ignoreGlobalFeedback?: boolean

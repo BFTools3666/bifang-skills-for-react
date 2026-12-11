@@ -84,13 +84,13 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       void Promise.resolve(result).catch(() => {
         logger.error("http.error_interceptor_failed", {
           reason: "interceptor_failed",
-          code: "error_interceptor_failed"
+          code: "client.interceptor.failed"
         })
       })
     } catch {
       logger.error("http.error_interceptor_failed", {
         reason: "interceptor_failed",
-        code: "error_interceptor_failed"
+        code: "client.interceptor.failed"
       })
     }
   }
@@ -120,7 +120,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       .catch((cause: unknown) => {
         const handlerError = apiError({
           kind: "unauthorized-handler",
-          code: "unauthorized_handler_failed",
+          code: "client.unauthorizedHandler.failed",
           message: "The unauthorized handler could not complete.",
           retryable: false,
           status: 401,
@@ -156,7 +156,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     ) {
       throw apiError({
         kind: "invalid-response",
-        code: "invalid_auth_token",
+        code: "auth.token.invalid",
         message: "The authentication token is invalid.",
         retryable: false
       })
@@ -209,7 +209,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     } catch {
       const error = apiError({
         kind: "http",
-        code: "invalid_request_headers",
+        code: "request.headers.invalid",
         message: "The request headers are invalid.",
         retryable: false
       })
@@ -266,7 +266,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       if (!trustedResponse(response, requestUrl, baseUrl)) {
         throw apiError({
           kind: "invalid-response",
-          code: "untrusted_response_url",
+          code: "response.url.untrusted",
           message: "The API response crossed the configured service boundary.",
           retryable: false
         })
