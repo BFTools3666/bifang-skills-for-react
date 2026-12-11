@@ -100,7 +100,7 @@ describe("default Ky transport", () => {
     })
     await expect(client.request("items")).rejects.toMatchObject({
       kind: "network",
-      code: "network_error",
+      code: "network.failed",
       retryable: true
     })
     expect(wireFetch).toHaveBeenCalledTimes(1)

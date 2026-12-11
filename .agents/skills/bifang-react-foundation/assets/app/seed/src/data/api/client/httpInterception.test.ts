@@ -49,7 +49,7 @@ test("keeps the session on 403 and intercepts the original safe error", async ()
   client.setAuthToken("signed-in-token")
   await client.request("items")
   const error = await client.request("items").catch((error: unknown) => error)
-  expect(error).toMatchObject({ status: 403, code: "forbidden", retryable: false })
+  expect(error).toMatchObject({ status: 403, code: "auth.forbidden", retryable: false })
   expect(describeHttpError(error).kind).toBe("forbidden")
   expect(retryHttpQuery(0, error)).toBe(false)
   expect(onError).toHaveBeenCalledExactlyOnceWith(error)
@@ -71,7 +71,7 @@ for (const status of [400, 404, 429, 500, 503]) {
     })
     const error = await client.request("items").catch((error: unknown) => error)
     const retryable = status === 429 || status >= 500
-    expect(error).toMatchObject({ code: "http_" + status, status, retryable })
+    expect(error).toMatchObject({ code: "http." + status, status, retryable })
     expect(retryHttpQuery(0, error)).toBe(retryable)
     expect(retryHttpQuery(2, error)).toBe(false)
     expect(onError).toHaveBeenCalledExactlyOnceWith(error)
@@ -97,7 +97,7 @@ for (const failure of ["throw", "reject"] as const) {
         }
       }
     })
-    await expect(client.request("items")).rejects.toMatchObject({ status: 500, code: "http_500" })
+    await expect(client.request("items")).rejects.toMatchObject({ status: 500, code: "http.500" })
     await Promise.resolve()
     expect(entries).toContainEqual(
       expect.objectContaining({ event: "http.error_interceptor_failed" })
@@ -117,7 +117,7 @@ test("writes validated login tokens automatically and rejects invalid replacemen
   client.setAuthToken(" first-token ")
   for (const invalid of ["", " ", "bad\u0000token", "token-😀", "x".repeat(8193)]) {
     expect(() => client.setAuthToken(invalid)).toThrow(
-      expect.objectContaining({ code: "invalid_auth_token" })
+      expect.objectContaining({ code: "auth.token.invalid" })
     )
   }
   await client.request("items", { headers: { [HTTP_HEADERS.authorization]: "Bearer forged" } })
@@ -139,7 +139,7 @@ test("intercepts invalid request headers without a transport dispatch", async ()
   const invalidHeaders: HeadersInit[] = [{ "bad name": "value" }, { "X-Value": "😀" }]
   for (const headers of invalidHeaders) {
     await expect(client.request("items", { headers })).rejects.toMatchObject({
-      code: "invalid_request_headers",
+      code: "request.headers.invalid",
       retryable: false
     })
   }
@@ -238,7 +238,7 @@ test("bounds a hanging unauthorized handler with the original 401", async () => 
   await vi.advanceTimersByTimeAsync(0)
   expect(handleUnauthorized).toHaveBeenCalledTimes(1)
   await vi.advanceTimersByTimeAsync(1000)
-  expect(await request).toMatchObject({ status: 401, code: "unauthorized" })
+  expect(await request).toMatchObject({ status: 401, code: "auth.required" })
   expect(context?.signal.aborted).toBe(true)
   gate.resolve()
   await Promise.resolve()

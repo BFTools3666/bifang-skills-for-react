@@ -206,7 +206,7 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 模块职责保持明确：
 
 - 请求拦截：受控相对路径、标准 Header 编码、动态语言、逐请求追踪 ID 与当前会话；移除调用方伪造的三个标准 header。非法 header 归一为不可重试的 `invalid_request_headers`，不发送网络请求。
-- 响应拦截：校验实际响应边界并保留原始 Response/body；不从响应 Header 自动提取凭据，失败响应只按 RFC 9457 读取有界的 `code`、`detail` 与 `request_id`。
+- 响应拦截：校验实际响应边界并保留原始 Response/body；不从响应 Header 自动提取凭据，失败响应只按 RFC 9457 读取有界的 `code`、`detail` 与 `requestId`。
 - 错误拦截：统一 `ApiError`、401 single-flight 与安全日志；`interceptors.onError` 只同步投影客户端反馈，不接管认证、重放或异步副作用。观察器抛错/误传异步拒绝只记录 `http.error_interceptor_failed`，不延长请求或替换原错误。
 - 请求上下文与会话：语言、Token 与 Token revision；不依赖 React route。
 - `UnauthorizedHandler`：运行时默认呈现认证失效；真实登录存在后，组合层通过 `configureUnauthorizedHandler` 注入受控导航。client 不导入 Router、`window.location` 或 Chrome 导航 API。
@@ -219,7 +219,7 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 
 | 请求头          | 请求值来源                                              | 存储边界                                                                          |
 | --------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `Authorization` | 当前 Token revision 的内存值，格式 `Bearer <access_token>` | 当前执行上下文内存；默认禁止 local/sessionStorage 与 env，Web 身份认证例外见 §1.3 |
+| `Authorization` | 当前 Token revision 的内存值，格式 `Bearer <accessToken>` | 当前执行上下文内存；默认禁止 local/sessionStorage 与 env，Web 身份认证例外见 §1.3 |
 | `X-Lang`        | 每次 dispatch 动态读取的当前语言，按 BCP 47 发送 `zh-CN`/`en-US` | 项目命名空间 localStorage，只保存支持的语言标识                                   |
 | `X-Request-Id`  | 每次 dispatch 新建（默认 `crypto.randomUUID()`），可注入 `createRequestId` | 不持久化、不复用，不作为幂等键、会话版本或权限证据                                |
 
@@ -234,18 +234,18 @@ Go Server 与 Rust Server 采用同一套标准合同，基础 client 直接对�
 | 信息     | 请求位置                                                              | 响应位置及处理                                                                    |
 | -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | 语言     | `X-Lang`（BCP 47），服务回退 `Accept-Language` 与 query                | `Content-Language` 与 `Vary`；不改写语言偏好                                       |
-| 单次追踪 | 每次 dispatch 新建 `X-Request-Id`                                      | 同名响应 Header 回显；错误 Problem 的 `request_id` 与之一致                         |
-| 访问凭据 | 仅受保护请求使用 `Authorization: Bearer <access_token>`                 | 401 带 `WWW-Authenticate: Bearer`；登录/刷新结果从 JSON 读取并校验 TokenPair        |
+| 单次追踪 | 每次 dispatch 新建 `X-Request-Id`                                      | 同名响应 Header 回显；错误 Problem 的 `requestId` 与之一致                         |
+| 访问凭据 | 仅受保护请求使用 `Authorization: Bearer <accessToken>`                 | 401 带 `WWW-Authenticate: Bearer`；登录/刷新结果从 JSON 读取并校验 TokenPair        |
 | 内容类型 | 有 JSON 请求体时设置 `Content-Type: application/json`；无体不机械添加 | 成功为 `application/json`，失败为 `application/problem+json`                        |
 
-成功响应直接返回资源本身，不再包裹 envelope：200 返回资源，创建返回 201（可带 `Location`），无返回内容返回 204 且没有 body。列表支持两种模式，`items` 永不为 null，`page_size` 默认 20、上限 100，排序使用 AIP-132 `order_by`（如 `created_at desc,name`）并按服务白名单校验：
+成功响应直接返回资源本身，不再包裹 envelope：200 返回资源，创建返回 201（可带 `Location`），无返回内容返回 204 且没有 body。列表支持两种模式，`items` 永不为 null，`pageSize` 默认 20、上限 100，排序使用 AIP-132 `orderBy`（如 `created_at desc,name`）并按服务白名单校验：
 
-- 页码：`?page=1&page_size=20` → `{items, page, page_size, total_size, total_pages}`，`Link`（RFC 8288）给出 first/prev/next/last。
-- 游标：`?page_size=20&page_token=…` → `{items, page_size, next_page_token?}`，没有下一页时省略 `next_page_token`，`Link` 只给 next。`page_token` 不透明，客户端不解析也不拼装。
+- 页码：`?page=1&pageSize=20` → `{items, page, pageSize, totalSize, totalPages}`，`Link`（RFC 8288）给出 first/prev/next/last。
+- 游标：`?pageSize=20&pageToken=…` → `{items, pageSize, nextPageToken?}`，没有下一页时省略 `nextPageToken`，`Link` 只给 next。`pageToken` 不透明，客户端不解析也不拼装。
 
-失败统一为 RFC 9457 `application/problem+json`：`{type, title, status, detail, instance, code, request_id, errors?}`。`code` 是稳定的 snake_case 错误码（`bad_request`、`unauthorized`、`forbidden`、`not_found`、`route_not_found`、`method_not_allowed`、`conflict`、`payload_too_large`、`unsupported_media_type`、`unprocessable_content`、`validation_failed`、`too_many_requests`、`internal_error`、`service_unavailable`，以及业务码）；按 `code` 和状态处理，不匹配本地化的 `detail`。422 `validation_failed` 的 `errors[]` 为 `{pointer, code, detail}`，`pointer` 是 RFC 6901 JSON Pointer，用于把错误映射回表单字段。429 读取 `Retry-After`，405 读取 `Allow`。
+失败统一为 RFC 9457 `application/problem+json`：`{type, title, status, detail, instance, code, requestId, errors?}`。`code` 是稳定的分层错误码，用 `.` 分隔层级、段内多词用 camelCase，不含下划线（`request.invalid`、`auth.required`、`auth.forbidden`、`resource.notFound`、`route.notFound`、`route.methodNotAllowed`、`resource.conflict`、`request.tooLarge`、`request.unsupportedMediaType`、`request.unprocessable`、`validation.failed`、`request.rateLimited`、`server.internal`、`server.unavailable`，以及业务码）；按 `code` 和状态处理，不匹配本地化的 `detail`。422 `validation.failed` 的 `errors[]` 为 `{pointer, code, detail}`，`pointer` 是 RFC 6901 JSON Pointer，用于把错误映射回表单字段。429 读取 `Retry-After`，405 读取 `Allow`。用旧合同生成的项目按 [接口合同迁移记录](contract-migrations.md) 迁移。
 
-GraphQL 沿用自身 `data`/`errors[]`，`extensions` 携带 `code`、`request_id` 和可选 `errors[{field, code, message}]`；分页用 `XxxPage{items, pageInfo: OffsetPageInfo}` 或 Relay `XxxConnection{edges, pageInfo, totalCount}`。字符串 ID 不转换为 Number，Unix 秒与 expires_in/resend_after 持续时间分开，可空值与字段缺省分开校验。业务模型、错误码、限流阈值和认证生命周期以实际采用合同为准；接入其他外部服务时，由领域 API 层把其协议显式映射到同一 `ApiError` 与分页模型。
+GraphQL 沿用自身 `data`/`errors[]`，`extensions` 携带 `code`、`requestId` 和可选 `errors[{field, code, message}]`；分页用 `XxxPage{items, pageInfo: OffsetPageInfo}` 或 Relay `XxxConnection{edges, pageInfo, totalCount}`。字符串 ID 不转换为 Number，Unix 秒与 expiresIn/resendAfter 持续时间分开，可空值与字段缺省分开校验。业务模型、错误码、限流阈值和认证生命周期以实际采用合同为准；接入其他外部服务时，由领域 API 层把其协议显式映射到同一 `ApiError` 与分页模型。
 
 ### 3.3 `ApiError`、401/403 与 Router/UI
 
@@ -253,8 +253,8 @@ HTTP、timeout、网络、取消和响应校验失败统一为 `ApiError`，保�
 
 | 失败                          | 会话和重试                                                                          | 用户反馈                                                          |
 | ----------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 401 `unauthorized`            | 当前 revision 清 Token，同一失效周期只触发一次认证 handler；不普通重试 | 默认显示重新认证状态，只有真实入口存在才配置导航或认证按钮        |
-| 403 `forbidden`               | 保留 Token；不触发登录、refresh 或普通重试                             | 专用权限不足状态，可返回真实首页或批准的申请权限入口              |
+| 401 `auth.required`            | 当前 revision 清 Token，同一失效周期只触发一次认证 handler；不普通重试 | 默认显示重新认证状态，只有真实入口存在才配置导航或认证按钮        |
+| 403 `auth.forbidden`               | 保留 Token；不触发登录、refresh 或普通重试                             | 专用权限不足状态，可返回真实首页或批准的申请权限入口              |
 | 400/404、非法输入或协议       | 不自动重试，不改变认证                                                              | 固定操作失败提示；业务字段校验仍由真实 feature 负责               |
 | network/timeout/429/5xx       | 仅可安全重复的读取由 Query 有界重试，写入不自动重放                                 | 最终失败持续提示；超时/断网写入先确认服务端结果，不能诱导重复提交 |
 | aborted、过期会话 401         | 不自动重试或全局播报，不清理新会话                                                  | 取消保持安静；需要恢复的局部旧会话界面可提供当前会话的重新加载    |

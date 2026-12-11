@@ -37,7 +37,7 @@ export function safeRelativeLoginUrl(value: string): string {
   ) {
     throw apiError({
       kind: "http",
-      code: "invalid_login_url",
+      code: "config.loginUrl.invalid",
       message: "The login URL must be an internal relative URL.",
       retryable: false
     })
@@ -46,7 +46,7 @@ export function safeRelativeLoginUrl(value: string): string {
   if (parsed.origin !== "https://application.invalid") {
     throw apiError({
       kind: "http",
-      code: "invalid_login_url",
+      code: "config.loginUrl.invalid",
       message: "The login URL must be an internal relative URL.",
       retryable: false
     })
@@ -70,7 +70,7 @@ export function controlledApiBaseUrl(value: string): URL {
   if (value.trim() === "") {
     throw apiError({
       kind: "http",
-      code: "api_base_url_not_configured",
+      code: "config.apiBaseUrl.missing",
       message: "The API base URL is not configured. Set API_BASE_URL before making requests.",
       retryable: false
     })
@@ -90,7 +90,7 @@ export function controlledApiBaseUrl(value: string): URL {
   } catch (cause) {
     throw apiError({
       kind: "http",
-      code: "invalid_api_base_url",
+      code: "config.apiBaseUrl.invalid",
       message: "The configured API base URL is invalid.",
       retryable: false,
       cause
@@ -103,7 +103,7 @@ export function controlledRequestTimeout(value: number): number {
   if (!Number.isSafeInteger(value) || value < 1000 || value > 120000) {
     throw apiError({
       kind: "http",
-      code: "invalid_request_timeout",
+      code: "config.requestTimeout.invalid",
       message: "The configured request timeout is invalid.",
       retryable: false
     })
@@ -123,7 +123,7 @@ export function resolveApiUrl(relativeUrl: string, baseUrl: URL): URL {
   ) {
     throw apiError({
       kind: "http",
-      code: "invalid_relative_url",
+      code: "request.url.invalid",
       message: "API requests require a non-empty relative URL.",
       retryable: false
     })
@@ -136,7 +136,7 @@ export function resolveApiUrl(relativeUrl: string, baseUrl: URL): URL {
   ) {
     throw apiError({
       kind: "http",
-      code: "invalid_relative_url",
+      code: "request.url.invalid",
       message: "The API URL escapes the configured service boundary.",
       retryable: false
     })
@@ -177,10 +177,11 @@ export function requestLanguageTag(language: string): "zh-CN" | "en-US" {
   return language === "zh" ? "zh-CN" : "en-US"
 }
 
-const PROBLEM_CODE = /^[a-z][a-z0-9_]{0,63}$/
+// 错误码用 `.` 分隔层级，段内多词用 camelCase，例如 auth.token.expired。
+const PROBLEM_CODE = /^(?=.{1,64}$)[a-z][A-Za-z0-9]*(?:\.[a-z0-9][A-Za-z0-9]*)*$/
 const MAX_PROBLEM_TEXT = 512
 
-/** 只从 RFC 9457 application/problem+json 读取受限的 code、detail 与 request_id。 */
+/** 只从 RFC 9457 application/problem+json 读取受限的 code、detail 与 requestId。 */
 async function readProblem(
   response: Response
 ): Promise<{ code?: string; detail?: string; requestId?: string }> {
@@ -195,7 +196,7 @@ async function readProblem(
         ? value
         : undefined
     const code = typeof record.code === "string" && PROBLEM_CODE.test(record.code) ? record.code : undefined
-    return { code, detail: text(record.detail), requestId: text(record.request_id) }
+    return { code, detail: text(record.detail), requestId: text(record.requestId) }
   } catch {
     return {}
   }
@@ -210,10 +211,10 @@ export async function responseError(
   const status = response.status
   const fallback =
     status === 401
-      ? { code: "unauthorized", message: "Authentication is required." }
+      ? { code: "auth.required", message: "Authentication is required." }
       : status === 403
-        ? { code: "forbidden", message: "Access to this resource is forbidden." }
-        : { code: "http_" + status, message: "The API request failed." }
+        ? { code: "auth.forbidden", message: "Access to this resource is forbidden." }
+        : { code: "http." + status, message: "The API request failed." }
   return apiError({
     kind: "http",
     code: problem.code ?? fallback.code,
@@ -249,7 +250,7 @@ export function normalizeFailure(
   if (timedOut) {
     return apiError({
       kind: "timeout",
-      code: "request_timeout",
+      code: "request.timeout",
       message: "The API request timed out.",
       retryable: true,
       cause
@@ -260,7 +261,7 @@ export function normalizeFailure(
   }
   return apiError({
     kind: "network",
-    code: "network_error",
+    code: "network.failed",
     message: "The API request could not be completed.",
     retryable: true,
     cause
@@ -271,7 +272,7 @@ export function normalizeFailure(
 export function cancelledError(cause: unknown): ApiError {
   return apiError({
     kind: "aborted",
-    code: "request_aborted",
+    code: "request.aborted",
     message: "The API request was cancelled.",
     retryable: false,
     cause

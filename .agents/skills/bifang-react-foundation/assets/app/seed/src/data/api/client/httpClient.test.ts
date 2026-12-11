@@ -25,7 +25,7 @@ describe("HTTP client", () => {
     })
     const pending = client.request("cancelled", { signal: caller.signal })
     caller.abort()
-    await expect(pending).rejects.toMatchObject({ code: "request_aborted" })
+    await expect(pending).rejects.toMatchObject({ code: "request.aborted" })
     expect(fetchRequest).not.toHaveBeenCalled()
   })
 
@@ -35,7 +35,7 @@ describe("HTTP client", () => {
       const caller = new AbortController()
       const reason = new ApiError({
         kind: "network",
-        code: "custom_network",
+        code: "custom.network",
         message: "Custom reason",
         retryable: true
       })
@@ -51,7 +51,7 @@ describe("HTTP client", () => {
         unauthorizedHandler: { handleUnauthorized: vi.fn() }
       })
       await expect(client.request("cancelled", { signal: caller.signal })).rejects.toMatchObject({
-        code: "request_aborted",
+        code: "request.aborted",
         kind: "aborted",
         retryable: false
       })
@@ -84,7 +84,7 @@ describe("HTTP client", () => {
       await vi.advanceTimersByTimeAsync(CONFIG.requestTimeoutMs)
       if (termination === "timeout") caller.abort()
       await expect(outcome).resolves.toBe(
-        termination === "aborted" ? "request_aborted" : "request_timeout"
+        termination === "aborted" ? "request.aborted" : "request.timeout"
       )
       expect(vi.getTimerCount()).toBe(0)
       late.resolve(apiResponse(401))
@@ -144,31 +144,31 @@ describe("HTTP client", () => {
     }
   })
 
-  /** 验证 RFC 9457 Problem Details 的 code、detail 与 request_id 被受限读取。 */
+  /** 验证 RFC 9457 Problem Details 的 code、detail 与 requestId 被受限读取。 */
   test("maps Problem Details into ApiError and ignores untrusted bodies", async () => {
     const problem = (body: unknown, contentType = "application/problem+json") =>
       apiResponse(422, { body: JSON.stringify(body), headers: { "Content-Type": contentType } })
     const fetchRequest = vi
       .fn<FetchLike>()
       .mockResolvedValueOnce(
-        problem({ status: 422, code: "validation_failed", detail: "字段未通过校验", request_id: "r-1" })
+        problem({ status: 422, code: "validation.failed", detail: "字段未通过校验", requestId: "r-1" })
       )
       .mockResolvedValueOnce(problem({ code: "Not A Code", detail: 7 }))
-      .mockResolvedValueOnce(problem({ code: "validation_failed" }, "application/json"))
+      .mockResolvedValueOnce(problem({ code: "validation.failed" }, "application/json"))
     const client = createHttpClient({
       config: CONFIG,
       fetch: fetchRequest,
       unauthorizedHandler: { handleUnauthorized: vi.fn() }
     })
     await expect(client.request("one")).rejects.toMatchObject({
-      code: "validation_failed",
+      code: "validation.failed",
       message: "字段未通过校验",
       requestId: "r-1",
       status: 422,
       retryable: false
     })
-    await expect(client.request("two")).rejects.toMatchObject({ code: "http_422", requestId: undefined })
-    await expect(client.request("three")).rejects.toMatchObject({ code: "http_422" })
+    await expect(client.request("two")).rejects.toMatchObject({ code: "http.422", requestId: undefined })
+    await expect(client.request("three")).rejects.toMatchObject({ code: "http.422" })
   })
 
   /** 验证迟到的旧 401 不能清除或重定向一个已经更新的 Token。 */
@@ -189,7 +189,7 @@ describe("HTTP client", () => {
     const oldRequest = client.request("old-unauthorized")
     client.setAuthToken("token-b")
     oldUnauthorized.resolve(apiResponse(401))
-    await expect(oldRequest).rejects.toMatchObject({ code: "unauthorized", ignoreGlobalFeedback: true })
+    await expect(oldRequest).rejects.toMatchObject({ code: "auth.required", ignoreGlobalFeedback: true })
     expect(onUnauthorized).not.toHaveBeenCalled()
 
     await client.request("after-race")
@@ -246,17 +246,17 @@ describe("HTTP client", () => {
     })
 
     await expect(client.request("first-unauthorized")).rejects.toMatchObject({
-      code: "unauthorized",
+      code: "auth.required",
       status: 401
     })
     await expect(client.request("latched-unauthorized")).rejects.toMatchObject({
-      code: "unauthorized"
+      code: "auth.required"
     })
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
 
     client.setAuthToken("new-token")
     await expect(client.request("new-session-unauthorized")).rejects.toMatchObject({
-      code: "unauthorized"
+      code: "auth.required"
     })
     expect(onUnauthorized).toHaveBeenCalledTimes(2)
     expect(
@@ -290,10 +290,10 @@ describe("HTTP client", () => {
     const newRequest = client.request("new-session")
     await vi.waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(2))
     newHandlerFlight.resolve()
-    await expect(newRequest).rejects.toMatchObject({ code: "unauthorized" })
+    await expect(newRequest).rejects.toMatchObject({ code: "auth.required" })
 
     oldHandlerFlight.resolve()
-    await expect(oldRequest).rejects.toMatchObject({ code: "unauthorized" })
+    await expect(oldRequest).rejects.toMatchObject({ code: "auth.required" })
     expect(onUnauthorized).toHaveBeenCalledTimes(2)
   })
 
@@ -304,7 +304,7 @@ describe("HTTP client", () => {
     await loginHandler.handleUnauthorized(
       new ApiError({
         kind: "http",
-        code: "unauthorized",
+        code: "auth.required",
         message: "Authentication is required.",
         retryable: false,
         status: 401
@@ -353,10 +353,10 @@ describe("HTTP client", () => {
       unauthorizedHandler: loginHandler
     })
     await expect(redirectedClient.request("https://evil.example/items")).rejects.toMatchObject({
-      code: "invalid_relative_url"
+      code: "request.url.invalid"
     })
     await expect(redirectedClient.request("redirected")).rejects.toMatchObject({
-      code: "untrusted_response_url"
+      code: "response.url.untrusted"
     })
     const emptyResponseUrlClient = createHttpClient({
       config: CONFIG,
@@ -364,7 +364,7 @@ describe("HTTP client", () => {
       unauthorizedHandler: loginHandler
     })
     await expect(emptyResponseUrlClient.request("empty-response-url")).rejects.toMatchObject({
-      code: "untrusted_response_url"
+      code: "response.url.untrusted"
     })
 
     const aborted = new AbortController()
@@ -372,7 +372,7 @@ describe("HTTP client", () => {
     await expect(
       redirectedClient.request("cancelled", { signal: aborted.signal })
     ).rejects.toMatchObject({
-      code: "request_aborted"
+      code: "request.aborted"
     })
 
     vi.useFakeTimers()
@@ -389,7 +389,7 @@ describe("HTTP client", () => {
     })
     const timeoutRequest = timeoutClient.request("slow")
     const timeoutExpectation = expect(timeoutRequest).rejects.toMatchObject({
-      code: "request_timeout"
+      code: "request.timeout"
     })
     await vi.advanceTimersByTimeAsync(1000)
     await timeoutExpectation
