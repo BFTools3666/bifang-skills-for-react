@@ -58,10 +58,10 @@ export function initializeFrontend({ root, identity, options, backend }, host, p
   if (serverMode === 'none') {
     copyLayer('local', member, assets);
     const schema = path.join(member, 'src/config/environment.schema.ts');
-    const flag = 'const REMOTE_API_REQUIRED = true\n';
+    const flag = /^const REMOTE_API_REQUIRED = true$/gmu;
     const text = readFileSync(schema, 'utf8');
-    if (text.split(flag).length !== 2) throw new Error('环境配置模板接线点变化');
-    writeFileSync(schema, text.replace(flag, 'const REMOTE_API_REQUIRED = false\n'));
+    if (text.match(flag)?.length !== 1) throw new Error('环境配置模板接线点变化');
+    writeFileSync(schema, text.replace(flag, 'const REMOTE_API_REQUIRED = false'));
   }
   // 自建服务与默认 client 共用同一 HTTP 合同，只补中性健康读取。
   if (serverMode === 'create') copyLayer('workspace', member, assets);
