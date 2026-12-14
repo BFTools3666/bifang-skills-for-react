@@ -20,7 +20,7 @@ description: 在已接入 React 的下游成员中，把已授权服务的类型
 
 按 [列表查询协议强约定](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/data-access.md#列表查询协议强约定) 核对列表查询/条件 GET 类读取必须 GraphQL、其余请求必须 RESTful 的双向分工及可信服务契约；协议不符合或契约缺失时返回阻断，迁移不超出当前实现授权。
 
-沿当前项目范围、产品规格与业务契约确定模块、操作和作用域。Web、Extension 与 Tauri 各自遵守宿主边界。Tauri 的本地 IPC 继续由 Tauri 和 Rust Core 规范处理。
+沿当前项目范围、产品规格与业务契约确定模块、操作和作用域。遵守当前宿主的边界。本地 IPC 按宿主和业务核心的约定处理。
 
 持续 REST SSE 由 `$web-implement-event-stream` 拥有连接与恢复；收到这类接入时传递已有配置、契约和授权范围给它，不套用有限 `requestHttpQuery`、不建立第二连接。混合流程只在此接入有限请求部分，两者返回当前调用方。既有 GraphQL Subscription 只核对来源差异并报告协议不符合，不能交给事件 Skill 新增或接入。
 
@@ -28,7 +28,7 @@ description: 在已接入 React 的下游成员中，把已授权服务的类型
 
 1. 委托 `$web-review-api-contract` 只核对本次操作与最小依赖链，复用已有且未漂移的证据；缺口先补齐，不从参考或 Mock 生成服务端保证。按环境和服务确定本次迁移范围。配置只通过既有冻结 `APP_CONFIG` 加载；公开变量不承载秘密，不新增隐式环境覆盖。
 2. 保持 UI/Query 消费的领域契约，在 `src/data/api/<domain>/` 替换对应 Mock 或新增真实实现。复用 `applicationHttp` / `requestHttpQuery`、受控 target、取消、错误和认证边界；输入、外部响应和分页字段在 API 层校验、映射。
-   按 DATA_ACCESS 的“已选服务的通用 HTTP 合同”装配真实请求 Header：X-Lang、逐请求 X-Request-Id 和受保护请求的 Authorization: Bearer 不写入业务 JSON/URL；公开请求隔离旧凭据与 401 副作用。Go/Rust Server 与默认 client 合同一致，无需适配；其他外部服务协议不同时在领域 API 层显式映射。登录/刷新返回的 TokenPair 校验后经 `setAuthToken` 建立会话，逐 endpoint 校验裸资源、Problem Details、字符串 ID、秒时间和分页映射。
+   按 DATA_ACCESS 的“已选服务的通用 HTTP 合同”装配真实请求 Header：X-Lang、逐请求 X-Request-Id 和受保护请求的 Authorization: Bearer 不写入业务 JSON/URL；公开请求隔离旧凭据与 401 副作用。同批创建的服务与默认 client 合同一致，无需适配；其他外部服务协议不同时在领域 API 层显式映射。登录/刷新返回的 TokenPair 校验后经 `setAuthToken` 建立会话，逐 endpoint 校验裸资源、Problem Details、字符串 ID、秒时间和分页映射。
 3. 已迁移服务移除运行路径中的 Mock 分支和业务样例；未配置地址的远端 API 明确显示未就绪并报告剩余范围，不生成产品 Mock。本地实现继续真实运行，不纳入 Mock 迁移。真实请求失败不得回落 Mock，测试样例 留在测试边界内。
 4. 按配置加载方式重新启动；切换时取消相关旧请求并清理对应 Mock Query 缓存，防止样例数据或迟到响应覆盖真实结果。
 5. 复用既有认证及反馈所有者；真实登录入口存在时才装配批准的导航。会话转换或失效接线变化交回当前实施入口委托 `$web-implement-auth-session`；新增凭据刷新、Cookie、自动重放、跨上下文认证或权限变化先由调用方处理范围和专用门禁。

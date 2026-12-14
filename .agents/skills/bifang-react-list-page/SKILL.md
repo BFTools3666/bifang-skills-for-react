@@ -1,11 +1,11 @@
 ---
 name: bifang-react-list-page
-description: 为 Tauri、React Web 等 React + Mantine 宿主提供共用列表页模板：ListPage、数据表格、列设置、长文本单元格、选择状态，以及 URL/会话恢复、分页排序、响应校验、列偏好迁移纯函数和契约测试；宿主路由、数据源、存储注入和设计约束由各端列表能力负责。
+description: 为 React + Mantine 宿主提供共用列表页模板：ListPage、数据表格、列设置、长文本单元格、选择状态，以及 URL/会话恢复、分页排序、响应校验、列偏好迁移纯函数和契约测试；宿主路由、数据源、存储注入和设计约束由各端列表能力负责。
 ---
 
 # 共用 React 列表页模板
 
-本能力维护与宿主无关的 React + Mantine 列表页实现。`react-web.list-view`、`tauri.list-view` 等端侧能力加载本能力，再按各自的路由、数据访问、窗口与设计规范适配。
+本能力维护与宿主无关的 React + Mantine 列表页实现。所选端的列表能力加载本能力，再按各自的路由、数据访问、窗口与设计规范适配。
 
 ## 资产
 

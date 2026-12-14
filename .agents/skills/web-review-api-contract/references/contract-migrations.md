@@ -4,7 +4,7 @@
 
 ## 2026-12-11 键名改为 camelCase，错误码改为 `.` 分层
 
-**适用范围**：在这一天之前用毕方模板生成的 Rust 服务、Go 服务、React 客户端和 MCP 成员，以及按旧合同手写的其他客户端。判断依据是接口响应里出现 `page_size`、`request_id` 等带下划线的键，或错误码形如 `auth_token_expired`。
+**适用范围**：在这一天之前用毕方模板生成的 客户端和服务端成员，以及按旧合同手写的其他客户端。判断依据是接口响应里出现 `page_size`、`request_id` 等带下划线的键，或错误码形如 `auth_token_expired`。
 
 **变化**：
 
@@ -152,7 +152,7 @@ MCP 示例工具的失败码改为 `note.forbidden`、`note.notFound`、`note.ti
    - 序列化标签或结构体改为 camelCase。
    - 错误码常量、翻译词条键和拼接词条键的代码按表替换。
    - 查询参数改读 `pageSize`、`pageToken`、`orderBy`，并改写 `Link` 头里的参数名，例如 `</api/v1/items?page=2&page_size=20>; rel="next"` 改为 `</api/v1/items?page=2&pageSize=20>; rel="next"`。
-   - 翻译词条文件的键同步换成新码：Rust 服务为 `src/locales/zh-CN.json` 与 `en-US.json`，Go 服务为 `internal/pkg/i18n/locales/zh-CN.yaml` 与 `en-US.yaml`。
+   - 按所选服务的本地化指南，将支持的每种语言的词条键同步换成新码。
    - 发布前用接口测试核对分页、错误响应、登录和刷新令牌的实际 JSON。
 3. **客户端移除兼容代码**：服务端全部切换后，删掉旧键读取和旧码映射。
 4. **只有一端可控时**：对外开放的旧接口保留到所有调用方迁移完成，可以在服务端按 `Accept` 版本或路径版本同时提供两套序列化，迁移后再下线。

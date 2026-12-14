@@ -63,7 +63,7 @@ export function initializeFrontend({ root, identity, options, backend }, host, p
     if (text.split(flag).length !== 2) throw new Error('环境配置模板接线点变化');
     writeFileSync(schema, text.replace(flag, 'const REMOTE_API_REQUIRED = false\n'));
   }
-  // 自建 Go/Rust 服务与默认 client 共用同一 HTTP 合同，只补中性健康读取。
+  // 自建服务与默认 client 共用同一 HTTP 合同，只补中性健康读取。
   if (serverMode === 'create') copyLayer('workspace', member, assets);
   for (const [profile, url] of Object.entries(baseUrls)) {
     const file = path.join(member, '.env.' + profile);

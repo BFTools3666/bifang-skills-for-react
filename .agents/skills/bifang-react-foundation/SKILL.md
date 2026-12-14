@@ -1,6 +1,6 @@
 ---
 name: bifang-react-foundation
-description: Tauri、React Web 或 Plasmo 的 React 实现基线。用于实施和验证 JSX/TSX 组件、Provider、状态所有权、类型化数据、交互和翻译。
+description: 使用 React 的宿主共用的实现基线。用于实施和验证 JSX/TSX 组件、Provider、状态所有权、类型化数据、交互和翻译。
 ---
 
 # React 工程基线

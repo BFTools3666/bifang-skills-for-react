@@ -62,7 +62,7 @@ GraphQL 仅用于上表中的 Query；其余请求全部使用 RESTful，不新�
 
 #### 列表查询协议强约定
 
-- **仅远端列表查询，或其他带业务查询条件的 GET 类读取，必须使用 GraphQL Query；其余请求全部使用 RESTful**。这是硬规则，接口设计、接入与文档导出均须遵守，Web、Extension 与配套 Go 服务一致。查询条件包括字段查找、搜索、筛选、范围、排序与分页；其他条件读取即使只返回单对象、数量或布尔值也适用。认证/追踪信息、资源身份与作用域、写操作的输入及纯客户端处理不属于查询条件；按路径 ID 读取详情仍是 REST。按实际业务语义分类，不能把搜索条件改放路径/请求体或换成 POST 绕过；也不能因请求含参数便误判写操作。缺少可信契约时接入保持阻断，不造 endpoint 或 Schema。
+- **仅远端列表查询，或其他带业务查询条件的 GET 类读取，必须使用 GraphQL Query；其余请求全部使用 RESTful**。这是硬规则，接口设计、接入与文档导出均须遵守，客户端与配套服务一致。查询条件包括字段查找、搜索、筛选、范围、排序与分页；其他条件读取即使只返回单对象、数量或布尔值也适用。认证/追踪信息、资源身份与作用域、写操作的输入及纯客户端处理不属于查询条件；按路径 ID 读取详情仍是 REST。按实际业务语义分类，不能把搜索条件改放路径/请求体或换成 POST 绕过；也不能因请求含参数便误判写操作。缺少可信契约时接入保持阻断，不造 endpoint 或 Schema。
 - **远端列表查询必须使用 GraphQL**，接口设计、Mock 协议设计、接入与文档导出均适用，Web 与 Extension 一致。列表包括独立获取集合、搜索结果、筛选/排序/分页结果、树与候选项；首次无筛选、固定列表或数据量小也不能改走 REST。按操作的业务用途判断，不从 GET/POST、函数名或 JSON 中出现数组机械推断。
 - 列表实际需要的条件、排序与分页必须有真实 Schema 或明确标注的设计 SDL/variables；遵循实际参数、输入类型、可空性和分页方式，不拼接用户条件到查询字符串，不补造服务已支持的筛选字段。尚无可信 GraphQL 契约时，设计阶段可在授权范围内提出待确认建议；真实接入保持阻断，不借用 REST 列表绕过。
 - 单对象详情内的子数组、写操作返回的结果集合以及纯客户端本地集合处理，不因此成为远端列表查询；不为本地列表虚构 GraphQL 服务。服务端查询库、TanStack Query 缓存与 HTTP POST 都不能单独证明采用 GraphQL，必须核对实际 operation 与 Schema。
@@ -178,7 +178,7 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 
 ## 3. HTTP、认证与 REST/OpenAPI
 
-基础 client 已按 §3.2.1 的标准合同直接对接 Go/Rust Server；具体 endpoint、业务错误码与 GraphQL 语义仍按该服务的实际合同确认。
+基础 client 已按 §3.2.1 的标准合同直接对接自建服务；具体 endpoint、业务错误码与 GraphQL 语义仍按该服务的实际合同确认。
 
 ### 3.1 生成的 Ky HTTP 基础
 
@@ -186,11 +186,11 @@ React 项目使用已声明的 `@tanstack/react-query`。REST 读取与 GraphQL 
 
 #### 真实服务与本地能力分工
 
-- 已有服务必须提供开发 BaseURL，并按具体操作核对可信 endpoint/SDL；BaseURL 不授权猜测接口。`service.mode=create` 时领域 Skill 在已登记 _server 完成 Go 实现、前端 typed adapter 与真实联调；`none` 只实现真实本地能力。新增远端需求先确认服务归属，不能从缺地址推断创建服务；Workspace 服务归属见 [Workspace 创建与追加](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#workspace-创建与追加)。
+- 已有服务必须提供开发 BaseURL，并按具体操作核对可信 endpoint/SDL；BaseURL 不授权猜测接口。`service.mode=create` 时领域 Skill 在已登记的服务端成员完成接口实现，再接入前端 typed adapter 并联调；`none` 只实现真实本地能力。新增远端需求先确认服务归属，不能从缺地址推断创建服务；Workspace 服务归属见 [Workspace 创建与追加](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#workspace-创建与追加)。
 - 产品运行路径不装配业务 Mock、演示账号或 fixtures。配置缺失、未实现或不可达显示真实失败，不回落内存业务数据。
 - 本地能力直接真实实现，不要求 BaseURL；计算和存储不要求虚构 endpoint；网络状态、契约解析与业务失败分别处理。
 - 测试中的 fixtures、mock transport 和临时数据库只证明隔离边界；真实服务联通、持久化和候选验收另由对应证据证明。
-- 自建 Go 协议适配见 [Go 服务实现](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/SKILL.md)；Workspace 服务归属与配置见 [Workspace 创建与追加](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#workspace-创建与追加)。
+- 自建服务的协议以已选后端的接口指南为准。Workspace 服务归属与配置见 [Workspace 创建与追加](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#workspace-创建与追加)。
 
 #### 用户要求真实联网后的迁移
 
@@ -229,7 +229,7 @@ client 先移除调用方伪造的三个标准 header，再根据当前受控状
 
 ### 3.2.1 已选服务的通用 HTTP 合同
 
-Go Server 与 Rust Server 采用同一套标准合同，基础 client 直接对接，不需要服务专用适配。Header 名大小写不敏感，文档统一使用下列拼写。
+同批创建的服务遵循标准合同，基础 client 直接对接，不需要服务专用适配。Header 名大小写不敏感，文档统一使用下列拼写。
 
 | 信息     | 请求位置                                                              | 响应位置及处理                                                                    |
 | -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |

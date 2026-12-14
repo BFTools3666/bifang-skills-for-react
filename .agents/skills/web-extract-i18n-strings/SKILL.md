@@ -1,6 +1,6 @@
 ---
 name: web-extract-i18n-strings
-description: 将 Tauri、React Web 或 Plasmo 的 React JSX/TSX 用户文案迁移到已有 i18next/react-i18next 资源，保持默认语言行为。
+description: 将当前宿主的 React JSX/TSX 用户文案迁移到已有 i18next/react-i18next 资源，保持默认语言行为。
 ---
 
 # 提取 React 国际化文案
@@ -12,11 +12,11 @@ description: 将 Tauri、React Web 或 Plasmo 的 React JSX/TSX 用户文案迁�
 1. 从成员 `package.json` 和入口确认宿主，读取现有 i18next 初始化、语言探测、fallback language、namespace 与资源目录。
 2. 保持默认语言展示的纯位置迁移直接执行。新增语言切换、探测或 fallback 等行为变化按项目变更流程实施。
 3. 扫描当前 package 的 React TSX/JSX：文本节点、label、placeholder、title、aria-label、通知、空状态、错误展示及插值文案。
-4. Web 和 Tauri 扫描实际 React 页面和组件。扩展扫描实际存在的 popup、options、content 等 React UI。Tauri 原生托盘等 Rust 文案和扩展 manifest 本地化归宿主。
+4. 只扫描宿主中实际存在的 React 页面和组件。原生交互文案和清单的本地化归宿主。
 5. 排除标识符、CSS 类、URL、日志、错误码、测试夹具、注释、调试文本、协议字段和非用户可见常量。扩展的 manifest 名称与描述由宿主自己的 `locales/` 管理。
 6. 为每处文案生成或复用稳定的功能域层级 key，例如 `settings.language.label`；key 不得等于整句源文案。组件通过 `useTranslation`/`t()` 获取，并保持插值、复数和富文本的安全边界。
 7. 只为基准语言和已批准维护语言写真实翻译。不得臆造未批准译文；缺失译文按仓库规则记录原因、负责人和完成条件，不用机器翻译冒充确认结果。
-8. 保持默认语言的文字、无障碍名称、格式化参数与交互含义。资源按真实功能域内聚。Web 和 Extension 的资源在 501–600 行时复核拆分，601 行起在同一功能目录按业务职责拆分。Tauri 采用宿主的文件门禁。
+8. 保持默认语言的文字、无障碍名称、格式化参数与交互含义。资源按真实功能域内聚。优先遵循宿主的文件门禁。未单独约定时，资源在 501–600 行时复核拆分，601 行起在同一功能目录按业务职责拆分。
 9. 只运行本次迁移需要的相关 Vitest/Testing Library 测试，验证默认语言渲染、切换（若既有）、fallback、插值和 aria 文案；不得自动追加格式、lint、类型、全仓 Harness 检查或构建，只有本次变化确实需要、用户明确请求或正式候选硬要求时才运行对应门禁。
 10. 向调用方报告本次移动的文案键和实际用户可见变化，供 Harness 记录。
 
