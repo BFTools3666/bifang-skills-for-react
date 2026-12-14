@@ -6,9 +6,11 @@
     "url": "https://github.com/BFTools3666/bifang-skills-for-react",
     "branch": "main"
   },
+  "scanProbes": ["node"],
   "capabilities": [
     {
       "id": "react.foundation",
+      "addWhenDetected": ["React"],
       "keywords": ["React UI", "React 基线", "组件设计", "TSX", "状态管理"],
       "title": "React 组件、状态与验证",
       "phase": "prepare",
