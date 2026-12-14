@@ -55,6 +55,30 @@ test('manifestVersion enforces semver and browser extension bounds', t => {
   assert.throws(() => manifestVersion(dir, true), /有效的三段版本号/u);
 });
 
+test('offline initialization changes exactly one flag and preserves the schema line endings', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-react-offline-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const host = path.join(root, 'host');
+  const schema = 'src/config/environment.schema.ts';
+  const overlay = path.join(host, 'local', schema);
+  fs.mkdirSync(path.dirname(overlay), { recursive: true });
+  fs.mkdirSync(path.join(host, 'seed'));
+  fs.writeFileSync(path.join(host, 'seed/package.json'), '{}');
+  const initialize = text => {
+    fs.writeFileSync(overlay, text);
+    const context = { root: fs.mkdtempSync(path.join(root, 'out-')), identity, backend: { serverMode: 'none', baseUrls: {} } };
+    const { member } = initializeFrontend(context, 'web', 'VITE', host);
+    return fs.readFileSync(path.join(member, schema), 'utf8');
+  };
+  const flag = 'const REMOTE_API_REQUIRED = true';
+  for (const eol of ['\n', '\r\n']) {
+    const source = ['// ' + flag, flag, 'export {}', ''].join(eol);
+    assert.equal(initialize(source), source.replace(eol + flag, eol + 'const REMOTE_API_REQUIRED = false'));
+  }
+  assert.throws(() => initialize('// ' + flag + '\n'), /环境配置模板接线点变化/u);
+  assert.throws(() => initialize(flag + '\r\n' + flag + '\n'), /环境配置模板接线点变化/u);
+});
+
 test('initializeFrontend layers the shared React app under the host seed', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-react-init-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
