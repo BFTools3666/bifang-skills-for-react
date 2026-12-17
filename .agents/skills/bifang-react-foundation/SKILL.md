@@ -5,6 +5,12 @@ description: 使用 React 的宿主共用的实现基线。用于实施和验证
 
 # React 工程基线
 
+组件按已启用的 `ui.foundation` 建立语义变体。主题、悬停、选中和焦点共用状态映射，避免组件库默认样式覆盖。数值按角色设置 tabular-nums，图标保留固定槽和无障碍名称。按容器剩余空间回流，弹层关闭由组件恢复焦点，数据刷新保持稳定键。实际宿主另验渲染。
+
+长列表、内存上涨或频繁重绘时查[渲染与资源测量](references/render-efficiency.md)。
+
+读取异步结果、切换数据范围或恢复前台时，按[查询归属与结果有效期](references/async-consistency.md)处理。
+
 Harness 入口 `load --select react.foundation`。
 
 从实际 React 成员的 `package.json`、锁文件和应用入口确认 Provider、路由、数据和验证工具。从宿主能力读取启动、持久化、原生桥接、浏览器权限及版本范围。

@@ -5,6 +5,8 @@ description: 在已接入 React 的下游成员中，只读核对当前操作的
 
 # 核对 API 契约
 
+检查读取的键、取消、订阅和迟到结果时沿用[查询归属与结果有效期](../bifang-react-foundation/references/async-consistency.md)。写入另按接口的幂等及结果回读规则。
+
 交付当前操作的契约证据与差异清单，供实现、接入或文档流程复用。只读核对不证明服务可达。
 
 ## 触发与边界

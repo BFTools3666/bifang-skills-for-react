@@ -11,7 +11,7 @@
     {
       "id": "react.foundation",
       "addWhenDetected": ["React"],
-      "keywords": ["React UI", "React 基线", "组件设计", "TSX", "状态管理"],
+      "keywords": ["React UI", "React 基线", "组件设计", "TSX", "状态管理", "T01", "异步任务与数据一致性", "异步刷新", "请求去重", "旧请求", "T02", "长列表性能", "渲染效率", "内存上涨", "旧数据又回来了"],
       "title": "React 组件、状态与验证",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-react-foundation/SKILL.md",
