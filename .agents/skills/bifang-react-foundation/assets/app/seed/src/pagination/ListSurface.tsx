@@ -13,7 +13,6 @@ export function ListSurface({
   children: ReactNode
   label: string
   footer?: ReactNode
-  minWidth?: number
   scroll?: boolean
 }) {
   return (
