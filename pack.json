@@ -11,7 +11,7 @@
     {
       "id": "react.foundation",
       "addWhenDetected": ["React"],
-      "keywords": ["React UI", "React 基线", "组件设计", "TSX", "状态管理", "T01", "异步任务与数据一致性", "异步刷新", "请求去重", "旧请求", "T02", "长列表性能", "渲染效率", "内存上涨", "旧数据又回来了"],
+      "keywords": ["React UI", "React 基线", "组件设计", "TSX", "状态管理", "T01", "异步任务与数据一致性", "异步刷新", "请求去重", "旧请求", "T02", "长列表性能", "渲染效率", "内存上涨", "旧数据又回来了", "React 容器延迟挂载导致初始化丢失", "React DOM 节点替换", "弹窗延迟挂载", "回调 ref", "React callback ref", "delayed mount", "late DOM node", "异步初始化清理", "容器晚于父组件", "节点延迟挂载", "Portal 挂载", "延迟挂载的容器"],
       "title": "React 组件、状态与验证",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-react-foundation/SKILL.md",

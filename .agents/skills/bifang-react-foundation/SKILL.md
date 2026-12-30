@@ -11,6 +11,8 @@ description: 使用 React 的宿主共用的实现基线。用于实施和验证
 
 读取异步结果、切换数据范围或恢复前台时，按[查询归属与结果有效期](references/async-consistency.md)处理。
 
+外部组件的容器延迟挂载、替换或移除时，按[React DOM 节点与实例清理](references/dom-lifecycle.md)接入。
+
 Harness 入口 `load --select react.foundation`。
 
 从实际 React 成员的 `package.json`、锁文件和应用入口确认 Provider、路由、数据和验证工具。从宿主能力读取启动、持久化、原生桥接、浏览器权限及版本范围。
