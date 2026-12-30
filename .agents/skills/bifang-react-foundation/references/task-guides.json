@@ -4,6 +4,10 @@
     "triggers": ["T01", "请求去重", "异步任务与数据一致性", "异步刷新", "异步请求", "旧请求", "旧数据又回来了", "请求乱序", "过期响应", "重复请求", "隐藏窗口", "后台刷新", "恢复刷新", "请求竞态"]
   },
   {
+    "file": "references/dom-lifecycle.md",
+    "triggers": ["容器延迟挂载", "容器晚于父组件", "节点延迟挂载", "弹窗延迟挂载", "回调 ref", "callback ref", "delayed mount", "late DOM node", "Portal 挂载", "异步初始化清理", "延迟挂载的容器", "React 延迟挂载", "DOM 节点替换", "ref callback"]
+  },
+  {
     "file": "references/render-efficiency.md",
     "triggers": ["T02", "大数据量", "性能优化", "数据处理与资源效率", "大量数据", "内存上涨", "内存占用", "资源效率", "重复聚合", "取消计算", "长列表性能"]
   }
