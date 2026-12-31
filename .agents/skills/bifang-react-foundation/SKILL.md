@@ -31,6 +31,7 @@ Harness 入口 `load --select react.foundation`。
 - 根 Provider、主题和语义令牌复用宿主入口。使用 Mantine 时由一个根 `MantineProvider` 提供主题。复用现有语义组件与布局原语。动作绑定到实际拥有动作的按钮、链接、开关或复选框。行、单元格或卡片内的控件独立接收用户操作，父级有独立动作时处理事件传播并核对键盘、焦点和可访问名称。
 - 用功能域翻译 key 与已初始化的 i18n 实例呈现用户文案。提取或迁移 React 文案时加载 `react.i18n`。
 - 在实际 React 成员用清单和锁文件指定的本地依赖、测试及类型检查脚本复核受影响行为，例如通过 Testing Library 验证用户可见结果。选择各端打包时按其入口检查实际构建。
-- 升级依赖时成对核对 React 与 React DOM、Mantine Core 与 Hooks、i18next 与 react-i18next。按宿主要求核对 TypeScript、构建工具、测试环境和 Node.js 的版本范围，再用项目声明的 pnpm 完成安装、类型检查、测试和构建。
+- 升级时核对[依赖候选与兼容范围](references/registry-candidates.json)。React 与 React DOM、Mantine Core 与 Hooks、i18next 与 react-i18next 成对升级。使用文件路由时一起核对 TanStack Router、CLI 与 Vite 插件的版本约束。Node.js 类型与最低支持的运行时主版本保持一致。
+- 使用 TypeScript 7 的模板按 `templateOverrides` 锁定编译器版本。启用 `typescript-eslint` 或调用 `createSourceFile` 等旧编译器 API 时，先检查兼容范围。当前 `typescript-eslint` 要求 TypeScript 低于 6.1，这类项目使用 `npm.typescript` 的 6.0 兼容线。用成员声明的 pnpm 更新锁文件，再以冻结锁文件方式安装并运行类型检查、测试与构建。
 
 通用界面语义和数据网格见 `ui.foundation`。视觉方向和交互原型使用 Harness 设计师的 `ui.visual-design`。宿主专项列表和筛选状态恢复使用项目已选择的端能力。
