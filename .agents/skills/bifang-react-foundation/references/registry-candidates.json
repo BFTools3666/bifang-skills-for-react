@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "checkedOn": "2026-12-23",
-  "scope": "React UI shared by Tauri, React Web and Plasmo Extension members. Hosts add their own runtime, packaging and host-only packages.",
+  "scope": "React UI shared by React Web and Plasmo Extension members. Hosts add their own runtime, packaging and host-only packages.",
   "constraints": {
     "node": "^24.22.3 || >=26.0.0",
     "pnpm": ">=12.23.0"

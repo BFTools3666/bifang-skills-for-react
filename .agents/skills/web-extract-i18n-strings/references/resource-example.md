@@ -1,6 +1,6 @@
 # React 插值、复数与语言回退
 
-先用实际成员的 i18n 入口判断语言代码、默认 namespace 和回退语言。当前 React Web、Plasmo 与 Tauri React 种子均使用现有的 i18next 实例和英文回退。[React Web 入口](https://github.com/BFTools3666/bifang-skills-for-react-web/blob/main/.agents/skills/bifang-react-web-app/assets/seed/src/i18n/index.ts)与 [Plasmo React 入口](https://github.com/BFTools3666/bifang-skills-for-plasmo-extension/blob/main/.agents/skills/bifang-plasmo-extension-app/assets/seed/src/i18n.ts)使用共用 `initializeLanguage` 更新根文档语言和已确认的偏好。Tauri 的系统语言和原生菜单沿用 [宿主接线](https://github.com/BFTools3666/bifang-skills-for-tauri/blob/main/.agents/skills/desktop-add-gui-adapter/references/react-frontend-baseline.md)。
+先用实际成员的 i18n 入口判断语言代码、默认 namespace 和回退语言。当前 React Web 与 Plasmo 种子均使用现有的 i18next 实例和英文回退。[React Web 入口](https://github.com/BFTools3666/bifang-skills-for-react-web/blob/main/.agents/skills/bifang-react-web-app/assets/seed/src/i18n/index.ts)与 [Plasmo React 入口](https://github.com/BFTools3666/bifang-skills-for-plasmo-extension/blob/main/.agents/skills/bifang-plasmo-extension-app/assets/seed/src/i18n.ts)使用共用 `initializeLanguage` 更新根文档语言和已确认的偏好。
 
 ## 在一个功能域内新增文案
 

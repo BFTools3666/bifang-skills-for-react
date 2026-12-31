@@ -1,6 +1,6 @@
 # bifang-skills-for-react
 
-毕方 Harness 的共用 React 标准，适用于 Tauri 的 React 界面、React Web 与 Plasmo Extension 的 React UI。各端选择自己的运行入口、构建工具、依赖版本及宿主能力。
+毕方 Harness 的共用 React 标准，适用于 React Web 与 Plasmo Extension 的 React UI。各端选择自己的运行入口、构建工具、依赖版本及宿主能力。
 
 视觉方向、跨平台交互原型和设计复核沿用 Harness 的设计师能力。[跨平台视觉与交互设计](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-ui-visual-design/SKILL.md)
 
