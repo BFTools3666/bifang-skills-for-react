@@ -9,7 +9,7 @@ description: 使用 React 的宿主共用的实现基线。用于实施和验证
 
 长列表、内存上涨或频繁重绘时查[渲染与资源测量](references/render-efficiency.md)。
 
-读取异步结果、切换数据范围或恢复前台时，按[查询归属与结果有效期](references/async-consistency.md)处理。
+读取异步结果、切换范围或恢复前台时，先确认[查询归属与结果有效期](references/async-consistency.md)。定时器按绝对期限分段唤醒时，按该指南分别验证正常刷新与失败重试的时钟和预算。
 
 外部组件的容器延迟挂载、替换或移除时，按[React DOM 节点与实例清理](references/dom-lifecycle.md)接入。
 
